@@ -10,6 +10,7 @@ import { setStoreContext, STORE_SLUG_COOKIE } from "@/src/store-context";
 import { useLogout } from "@/src/auth";
 import { useGetStores } from "@/src/features/(dashboard)/stores/hooks";
 import { useLanguage } from "@/src/hooks/use-language";
+import { useMyStoreHref } from "@/src/hooks/use-my-store-href";
 import { isSegmentAllowedForRole, MerchantRole } from "@/src/config/role-permissions";
 import {
     DropdownMenu,
@@ -50,7 +51,7 @@ export function DashboardUserMenu() {
     const { mutate: logout } = useLogout();
     const pathname = usePathname();
     const lang = useLanguage();
-
+    const myStoreHref = useMyStoreHref();
 
     const [isOpen, setIsOpen] = useState(false);
     const [storeSearch, setStoreSearch] = useState("");
@@ -233,8 +234,8 @@ export function DashboardUserMenu() {
                             {/* {isSegmentAllowedForRole(storeRole || undefined, "financial-record") && (
                                 <MenuItem href={`/${lang}/admin/financial-record`} icon={FileText} label="السجل المالي" onClick={() => setIsOpen(false)} />
                             )} */}
-                            {activeStore?.slug && (
-                                <MenuItem href={`/${lang}/stores/${activeStore.slug}`} icon={Store} label="الذهاب للمتجر" onClick={() => setIsOpen(false)} />
+                            {myStoreHref && (
+                                <MenuItem href={myStoreHref} icon={Store} label="الذهاب للمتجر" onClick={() => setIsOpen(false)} />
                             )}
                             <MenuItem href={`/${lang}`} icon={Home} label="العودة للمنصة" onClick={() => setIsOpen(false)} />
 
