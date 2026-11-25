@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/src/stores/auth-store";
 import { useLanguage } from "@/src/hooks/use-language";
+import { useMyStoreHref } from "@/src/hooks/use-my-store-href";
 import { useLogout } from "@/src/auth";
 import { NotificationDropdown } from "@/src/components/shared/NotificationDropdown";
 import {
@@ -158,7 +159,7 @@ export function DashboardNavbar({ navPrefix }: DashboardNavbarProps) {
   const [storeType, setStoreType] = useState<string | null>(null);
   const [storeRole, setStoreRole] = useState<MerchantRole | null>(null);
   const [mounted, setMounted] = useState(false);
-
+  const myStoreHref = useMyStoreHref();
 
   React.useEffect(() => {
     // Client-side initialization to avoid hydration mismatch
@@ -624,9 +625,9 @@ export function DashboardNavbar({ navPrefix }: DashboardNavbarProps) {
                       {/* Action Links */}
                       <div className="space-y-2">
 
-                        {isMerchant && activeStoreId && (
+                        {myStoreHref && (
                           <Link
-                            href={`/${lang}${navPrefix}/stores/${activeStoreId}`}
+                            href={myStoreHref}
                             onClick={() => setMobileMenuOpen(false)}
                             className="flex items-center justify-between w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-all duration-200 group border border-gray-200"
                           >
