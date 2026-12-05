@@ -11,9 +11,14 @@ import BlockedTab from "./components/tabs/BlockedTab";
 import FollowingsTab from "./components/tabs/FollowingsTab";
 import NotificationsTab from "./components/tabs/NotificationsTab";
 import { StoriesTab } from "./components/tabs/StoriesTab";
+import { TryOnPhotoTab } from "./components/tabs/TryOnPhotoTab";
+import { SubscriptionTab } from "./components/tabs/SubscriptionTab";
+import { isCoinsEnabled } from "@/src/config/features";
 
 export type SettingsTab =
     | "account"
+    | "try-on"
+    | "subscription"
     | "email"
     | "phone"
     | "password"
@@ -31,7 +36,7 @@ export default function SettingsPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const requestedTab = searchParams.get("tab");
-    const activeTab: SettingsTab = requestedTab === "try-on" ? "account" : (requestedTab as SettingsTab) || "account";
+    const activeTab: SettingsTab = requestedTab === "subscription" && !isCoinsEnabled() ? "account" : (requestedTab as SettingsTab) || "account";
 
     const setActiveTab = (tab: SettingsTab) => {
         const params = new URLSearchParams(searchParams.toString());
@@ -43,6 +48,10 @@ export default function SettingsPage() {
         switch (activeTab) {
             case "account":
                 return <PersonalInfoTab />;
+            case "try-on":
+                return <TryOnPhotoTab />;
+            case "subscription":
+                return <SubscriptionTab />;
             case "email":
                 return <EmailTab />;
             case "phone":

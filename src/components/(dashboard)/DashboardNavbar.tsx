@@ -42,6 +42,7 @@ import {
   Tags,
   Hash,
   Star,
+  Sparkles,
 } from "lucide-react";
 import { useAuthStore } from "@/src/stores/auth-store";
 import { useLanguage } from "@/src/hooks/use-language";
@@ -243,6 +244,7 @@ export function DashboardNavbar({ navPrefix }: DashboardNavbarProps) {
       desc: "إدارة إعدادات متجرك",
       alwaysMore: true,
     },
+    { label: "نظام التلبيس", icon: Sparkles, href: "/virtual-try-on", show: hasAdminPerm("/virtual-try-on"), desc: "الباقات والمشترون وإعدادات التلبيس", alwaysMore: true },
     { label: "المحذوفات", icon: Trash2, href: "/trash", show: hasAdminPerm("/trash"), desc: "إدارة ومتابعة المحذوفات" },
     { label: "دليل الاستخدام", icon: Video, href: "/user-guide", show: hasAdminPerm("/user-guide"), desc: "إضافة فيديوهات لمساعدة المستخدمين" },
   ];

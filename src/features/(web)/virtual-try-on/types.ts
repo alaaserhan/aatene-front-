@@ -1,8 +1,24 @@
 // Virtual Try-On Types
+import type { CoinBalanceSplit } from "@/src/features/(dashboard)/coins/api";
 
-export type TryOnGenerationStatus = "pending" | "completed" | "failed";
+export type TryOnGenerationStatus = "pending" | "processing" | "completed" | "failed";
 
-export interface TryOnInfo {
+/** Queued or running: the result is not ready yet and must not be shown as a failure. */
+export function isGenerationInProgress(status: TryOnGenerationStatus): boolean {
+  return status === "pending" || status === "processing";
+}
+
+export const TRY_ON_ASPECT_RATIOS = ["1:1", "3:4", "9:16"] as const;
+export type TryOnAspectRatio = (typeof TRY_ON_ASPECT_RATIOS)[number];
+
+export interface TryOnGenerateOptions {
+  /** The ticked products; omitted means the whole list. */
+  product_ids?: number[];
+  description?: string;
+  aspect_ratio?: TryOnAspectRatio;
+}
+
+export interface TryOnInfo extends CoinBalanceSplit {
   is_active: boolean;
   try_on_image_url: string | null;
   coins_balance: number;
@@ -10,6 +26,11 @@ export interface TryOnInfo {
   tries_left: number | null;
   max_items: number;
   list_count: number;
+  /** True until the user generates their first image. */
+  is_first_use?: boolean;
+  /** Current settings; 0 when switched off. */
+  welcome_coins?: number;
+  daily_coins?: number;
 }
 
 export interface TryOnCategory {
@@ -50,6 +71,7 @@ export interface TryOnGeneration {
   coins_cost: number;
   coins_refunded: boolean;
   error_message: string | null;
+  products_count?: number;
   products: Array<{
     id: number;
     name: string;

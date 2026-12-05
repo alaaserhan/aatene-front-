@@ -16,7 +16,10 @@ import {
     MessageSquarePlus,
     LogOut,
     ChevronLeft,
+    ImageUp,
+    CircleDollarSign,
 } from "lucide-react";
+import { isCoinsEnabled } from "@/src/config/features";
 import Link from "next/link";
 import { useLanguage } from "@/src/hooks/use-language";
 import { useLogout } from "@/src/auth";
@@ -43,9 +46,21 @@ const allTabs: TabItem[] = [
         icon: <User className="w-5 h-5" />,
     },
     {
+        id: "try-on",
+        label: "صورة نظام التلبيس",
+        description: "تعديل الصورة المستخدمة في نظام التلبيس",
+        icon: <ImageUp className="w-5 h-5" />,
+    },
+    {
+        id: "subscription",
+        label: "الاشتراك والفواتير",
+        description: "تفاصيل الاشتراك وسجل الفواتير",
+        icon: <CircleDollarSign className="w-5 h-5" />,
+    },
+    {
         id: "email",
         label: "بريد إلكتروني",
-        description: "تغيير البريد الالكتروني",
+        description: "تغيير البريد الإلكتروني",
         icon: <Mail className="w-5 h-5" />,
     },
     {
@@ -107,6 +122,7 @@ export default function SettingsSidebar({
     const lang = useLanguage();
 
     const tabs = allTabs.filter(tab => {
+        if (tab.id === "subscription") return isCoinsEnabled();
         if (tab.id === "merchant") {
             return user?.user_type === "client";
         }

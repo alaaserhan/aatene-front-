@@ -3,21 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Loader2, ImageOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, ImageOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/src/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/components/ui/dialog";
 import { useLanguage } from "@/src/hooks/use-language";
 import { fixMediaUrl } from "@/src/lib/utils";
-import { tryOnKeys, useTryOnGeneration, useTryOnGenerations } from "../hooks";
+import { tryOnKeys, useDeleteTryOnGeneration, useTryOnGeneration, useTryOnGenerations } from "../hooks";
+import { ConfirmDeleteModal } from "@/src/components/(dashboard)/ConfirmDeleteModal";
 import { getTryOnError } from "../errors";
 import { downloadTryOnImage, shareTryOnImage } from "../media";
-import type { TryOnGeneration } from "../types";
+import { isGenerationInProgress, type TryOnGeneration } from "../types";
 import { TryOnIcon } from "./TryOnIcon";
 
 function ResultImage({ generation, sizes = "250px" }: { generation: TryOnGeneration; sizes?: string }) {
-  if (generation.status === "pending") return <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center text-blue-3" role="status"><Loader2 className="size-8 animate-spin" /><p className="text-sm">جارٍ إنشاء إطلالتك...</p><p className="text-xs text-c2-slate-550">يمكنك مغادرة الصفحة وسنُعلمك عند اكتمالها.</p></div>;
-  if (generation.status === "failed" || !generation.result_url) return <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center"><ImageOff className="size-8 text-c2-danger" /><p className="text-sm font-bold">تعذر إنشاء الصورة</p><p className="text-xs text-c2-slate-550">{generation.error_message || "يرجى المحاولة مجددًا بصورة واضحة."}</p>{generation.coins_refunded && <p className="text-xs text-blue-3">أُعيدت العملات إلى رصيدك.</p>}</div>;
+  if (isGenerationInProgress(generation.status)) return <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center text-c2-navy-700" role="status"><Loader2 className="size-8 animate-spin" /><p className="text-sm">جارٍ إنشاء إطلالتك...</p><p className="text-xs text-c2-slate-550">يمكنك مغادرة الصفحة وسنُعلمك عند اكتمالها.</p></div>;
+  if (generation.status === "failed" || !generation.result_url) return <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center"><ImageOff className="size-8 text-c2-danger" /><p className="text-sm font-bold">تعذر إنشاء الصورة</p><p className="text-xs text-c2-slate-550">{generation.error_message || "يرجى المحاولة مجددًا بصورة واضحة."}</p>{generation.coins_refunded && <p className="text-xs text-c2-navy-700">أُعيد الرصيد إلى حسابك.</p>}</div>;
   return <Image src={fixMediaUrl(generation.result_url)} alt="نتيجة تجربة الملابس على صورتك" fill sizes={sizes} className="object-cover" unoptimized />;
 }
 
@@ -30,43 +31,49 @@ function expirationLabel(generation: TryOnGeneration) {
 
 export function TryOnHistory({ enabled, selectedUuid, onSelect }: { enabled: boolean; selectedUuid: string; onSelect: (uuid: string) => void }) {
   const [page, setPage] = useState(1);
+  const [toDelete, setToDelete] = useState("");
+  const remove = useDeleteTryOnGeneration();
   const track = useRef<HTMLDivElement>(null);
   const history = useTryOnGenerations(page, enabled);
   const detail = useTryOnGeneration(selectedUuid, enabled);
   const locale = useLanguage();
   const queryClient = useQueryClient();
   useEffect(() => {
-    if (!detail.data || detail.data.status === "pending") return;
+    if (!detail.data || isGenerationInProgress(detail.data.status)) return;
     void queryClient.invalidateQueries({ queryKey: tryOnKeys.generations });
     void queryClient.invalidateQueries({ queryKey: tryOnKeys.info });
   }, [detail.data?.status, selectedUuid, queryClient, detail.data]);
   const result = detail.data;
   return (
     <section aria-labelledby="try-on-results" className="min-w-0 space-y-4">
-      <h2 id="try-on-results" className="text-lg font-bold text-[#17263a] sm:text-xl">آخر نتائج التلبيس</h2>
-      {history.isLoading ? <div className="flex min-h-32 items-center justify-center rounded-2xl border border-[#e2e8f0] bg-white" role="status"><Loader2 className="size-7 animate-spin text-blue-3" /><span className="sr-only">جارٍ تحميل النتائج</span></div> :
-        history.isError ? <div role="alert" className="rounded-2xl border bg-white p-7"><p>{getTryOnError(history.error, "تعذر تحميل النتائج.")}</p><Button variant="ghost" onClick={() => void history.refetch()}>إعادة المحاولة</Button></div> :
-        !history.data?.items.length ? <div className="flex items-center gap-5 rounded-2xl border border-[#e2e8f0] bg-white p-5 sm:p-7">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#edf3f8]"><TryOnIcon name="results" /></span>
-          <div className="min-w-0 space-y-1.5"><h3 className="text-base font-bold text-[#17263a] sm:text-lg">لم تبدأ أي تجربة بعد</h3><p className="text-sm leading-relaxed text-c2-slate-550">اختر منتجاتك وأضف صورتك، ثم اضغط «ابدأ التجربة» وستظهر نتائجك هنا.</p></div>
+      <h2 id="try-on-results" className="text-lg font-bold text-c2-navy-925 sm:text-xl">آخر نتائج التلبيس</h2>
+      {history.isLoading ? <div className="flex min-h-32 items-center justify-center rounded-2xl border border-c2-slate-200 bg-white" role="status"><Loader2 className="size-7 animate-spin text-c2-navy-700" /><span className="sr-only">جارٍ تحميل النتائج</span></div> :
+        history.isError ? <div role="alert" className="rounded-2xl border border-c2-slate-200 bg-white p-7"><p>{getTryOnError(history.error, "تعذر تحميل النتائج.")}</p><Button variant="ghost" onClick={() => void history.refetch()}>إعادة المحاولة</Button></div> :
+        !history.data?.items.length ? <div className="flex items-center gap-5 rounded-2xl border border-c2-slate-200 bg-white p-5 sm:p-7">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-c2-navy-40"><TryOnIcon name="results" /></span>
+          <div className="min-w-0 space-y-1.5"><h3 className="text-base font-bold text-c2-navy-925 sm:text-lg">لم تبدأ أي تجربة بعد</h3><p className="text-sm leading-relaxed text-c2-slate-550">اختر منتجاتك وأضف صورتك، ثم اضغط «ابدأ التجربة» وستظهر نتائجك هنا.</p></div>
         </div> :
-        <div className="relative rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-sm">
-          <div ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth pb-1">
-            {history.data.items.map((generation) => <article key={generation.uuid} className="relative aspect-[260/286] w-55 shrink-0 snap-start overflow-hidden rounded-lg bg-[#f8fafc] sm:w-[calc((100%_-_3rem)/5)] sm:min-w-45">
-              <ResultImage generation={generation} />
-              <div className="absolute start-3 top-3 flex flex-col gap-2">
-                {generation.result_url && generation.status === "completed" && <>
-                  <Button type="button" variant="ghost" size="icon-sm" className="rounded bg-white/95" aria-label="تنزيل نتيجة التجربة" onClick={() => void downloadTryOnImage(generation.result_url!, `aatene-${generation.uuid}.png`)}><TryOnIcon name="download" /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" className="rounded bg-white/95" aria-label="مشاركة نتيجة التجربة" onClick={() => void shareTryOnImage(generation.result_url!)}><TryOnIcon name="share" /></Button>
-                </>}
-                <Button type="button" variant="ghost" size="icon-sm" className="rounded bg-white/95" aria-label="عرض تفاصيل التجربة" onClick={() => onSelect(generation.uuid)}><TryOnIcon name="view" /></Button>
-              </div>
-              <span className="absolute bottom-3 end-3 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-xs text-white"><TryOnIcon name="clock" /><span>{expirationLabel(generation)}</span></span>
-            </article>)}
+        <div className="relative rounded-2xl border border-c2-slate-200 bg-white shadow-[0_4px_12px_rgba(16,34,53,0.06)]">
+          <div ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {history.data.items.map((generation) => {
+              const ready = generation.status === "completed" && !!generation.result_url;
+              return <article key={generation.uuid} className="relative h-[286px] w-[259px] shrink-0 snap-start overflow-hidden rounded-[10px] bg-c2-slate-25">
+                <ResultImage generation={generation} />
+                <div className="absolute left-3 top-3.5 flex flex-col gap-3.25">
+                  {ready && <>
+                    <button type="button" className="grid size-[27px] cursor-pointer place-items-center rounded-sm bg-white/91 hover:bg-white" aria-label="تنزيل نتيجة التجربة" onClick={() => void downloadTryOnImage(generation.result_url!, `aatene-${generation.uuid}.png`)}><TryOnIcon name="resultDownload" /></button>
+                    <button type="button" className="grid size-[27px] cursor-pointer place-items-center rounded-sm bg-white/91 hover:bg-white" aria-label="مشاركة نتيجة التجربة" onClick={() => void shareTryOnImage(generation.result_url!)}><TryOnIcon name="resultShare" /></button>
+                  </>}
+                  <button type="button" className="grid size-[27px] cursor-pointer place-items-center rounded-sm bg-white/91 hover:bg-white" aria-label="عرض الصورة وتفاصيل التجربة" onClick={() => onSelect(generation.uuid)}><TryOnIcon name="resultView" /></button>
+                  {!isGenerationInProgress(generation.status) && <button type="button" className="grid size-[27px] cursor-pointer place-items-center rounded-sm bg-white/91 hover:bg-white" aria-label="حذف نتيجة التجربة" onClick={() => setToDelete(generation.uuid)}><Image src="/icons/try-on-admin/delete.svg" alt="" width={16} height={16} unoptimized aria-hidden="true" /></button>}
+                </div>
+                <span className="absolute bottom-3.5 right-3.5 flex w-[71px] items-center justify-center gap-1 rounded-[13px] bg-c2-neutral-640-a76 p-[7px] text-xs text-white"><TryOnIcon name="clock" /><span>{expirationLabel(generation)}</span></span>
+              </article>;
+            })}
           </div>
-          {history.data.items.length > 4 && <div className="pointer-events-none absolute inset-x-1 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
-            <Button type="button" variant="ghost" size="icon-sm" className="pointer-events-auto rounded-full bg-[#edf3f8]" aria-label="تمرير النتائج لليسار" onClick={() => track.current?.scrollBy({ left: -260, behavior: "smooth" })}><TryOnIcon name="next" /></Button>
-            <Button type="button" variant="ghost" size="icon-sm" className="pointer-events-auto rounded-full bg-[#edf3f8]" aria-label="تمرير النتائج لليمين" onClick={() => track.current?.scrollBy({ left: 260, behavior: "smooth" })}><TryOnIcon name="previous" /></Button>
+          {history.data.items.length > 4 && <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
+            <button type="button" className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-c2-navy-700 text-white hover:bg-c2-navy-900" aria-label="عرض النتائج التالية" onClick={() => track.current?.scrollBy({ left: -271, behavior: "smooth" })}><ChevronLeft className="size-4" /></button>
+            <button type="button" className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full border border-c2-slate-200 bg-white text-c2-navy-700 hover:bg-c2-slate-25" aria-label="عرض النتائج السابقة" onClick={() => track.current?.scrollBy({ left: 271, behavior: "smooth" })}><ChevronRight className="size-4" /></button>
           </div>}
         </div>}
       {!!history.data && history.data.pagination.total_pages > 1 && <div className="flex items-center justify-center gap-4">
@@ -74,15 +81,32 @@ export function TryOnHistory({ enabled, selectedUuid, onSelect }: { enabled: boo
         <span className="font-digits text-sm" dir="ltr">{page} / {history.data.pagination.total_pages}</span>
         <Button variant="ghost" disabled={page >= history.data.pagination.total_pages || history.isFetching} onClick={() => setPage(page + 1)}>التالي</Button>
       </div>}
+      <ConfirmDeleteModal
+        isOpen={!!toDelete}
+        onClose={() => setToDelete("")}
+        onConfirm={() => remove.mutate(toDelete, {
+          onSuccess: () => {
+            if (toDelete === selectedUuid) onSelect("");
+            // Removing the last card of a page would otherwise leave an empty page behind.
+            if (history.data?.items.length === 1 && page > 1) setPage(page - 1);
+            setToDelete("");
+          },
+        })}
+        title="هل أنت متأكد من حذف هذه النتيجة؟"
+        description="سيتم حذف الصورة نهائيًا من نتائجك. لا يمكن التراجع عن هذا الإجراء."
+        confirmPosition="start"
+        isLoading={remove.isPending}
+        autoCloseOnConfirm={false}
+      />
       <Dialog open={!!selectedUuid} onOpenChange={(open) => { if (!open) onSelect(""); }}>
         <DialogContent dir="rtl" className="max-h-[90dvh] min-w-0 max-w-2xl overflow-y-auto rounded-2xl">
           <DialogHeader className="pe-5"><DialogTitle>تفاصيل التجربة</DialogTitle><DialogDescription>يمكنك العودة إلى نتائجك خلال 30 يومًا من إنشائها.</DialogDescription></DialogHeader>
-          {detail.isLoading ? <Loader2 className="mx-auto my-12 size-8 animate-spin text-blue-3" /> : detail.isError ? <div role="alert"><p>{getTryOnError(detail.error, "تعذر تحميل التجربة.")}</p><Button variant="ghost" onClick={() => void detail.refetch()}>إعادة المحاولة</Button></div> : result && <>
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-90 overflow-hidden rounded-xl bg-slate-50"><ResultImage generation={result} sizes="360px" /></div>
-            <div className="flex flex-wrap gap-2">{result.products.map((product) => <Link key={product.id} href={`/${locale}/products/${encodeURIComponent(product.slug || String(product.id))}`} className="rounded-lg border px-3 py-2 text-sm text-blue-3 hover:bg-slate-50">{product.name}</Link>)}</div>
-            <p className="text-xs text-c2-slate-550">تاريخ التجربة: <bdi>{result.created_at}</bdi> · التكلفة: <bdi className="font-digits">{result.coins_cost}</bdi> عملة</p>
-            {result.status === "completed" && result.result_url && <div className="flex gap-3"><Button className="flex-1 bg-blue-3 text-white" onClick={() => void downloadTryOnImage(result.result_url!, `aatene-${result.uuid}.png`)}><TryOnIcon name="download" />تنزيل الصورة</Button><Button variant="outline" className="flex-1 bg-white text-blue-3" onClick={() => void shareTryOnImage(result.result_url!)}><TryOnIcon name="share" />مشاركة</Button></div>}
-          </>}
+          {detail.isLoading ? <Loader2 className="mx-auto my-12 size-8 animate-spin text-c2-navy-700" /> : detail.isError ? <div role="alert"><p>{getTryOnError(detail.error, "تعذر تحميل التجربة.")}</p><Button variant="ghost" onClick={() => void detail.refetch()}>إعادة المحاولة</Button></div> : result && <div className="flex min-w-0 flex-col gap-4">
+            <div className="relative mx-auto h-[min(56dvh,480px)] w-full max-w-90 shrink-0 overflow-hidden rounded-xl bg-c2-slate-50"><ResultImage generation={result} sizes="360px" /></div>
+            {!!result.products.length && <div className="flex flex-wrap gap-2">{result.products.map((product) => <Link key={product.id} href={`/${locale}/products/${encodeURIComponent(product.slug || String(product.id))}`} className="rounded-lg border border-c2-neutral-200 px-3 py-2 text-sm text-c2-navy-700 hover:bg-c2-slate-50">{product.name}</Link>)}</div>}
+            <p className="text-xs text-c2-slate-550">تاريخ التجربة: <bdi className="font-digits">{result.created_at}</bdi> · التكلفة: <bdi className="font-digits">{result.coins_refunded ? 0 : result.coins_cost}</bdi> رصيد</p>
+            {result.status === "completed" && result.result_url && <div className="flex gap-3"><Button className="flex-1 bg-c2-navy-700 text-white" onClick={() => void downloadTryOnImage(result.result_url!, `aatene-${result.uuid}.png`)}><TryOnIcon name="download" />تنزيل الصورة</Button><Button variant="outline" className="flex-1 bg-white text-c2-navy-700" onClick={() => void shareTryOnImage(result.result_url!)}><TryOnIcon name="share" />مشاركة</Button></div>}
+          </div>}
         </DialogContent>
       </Dialog>
     </section>

@@ -14,6 +14,7 @@ import { cn } from "@/src/lib/utils";
 import { useLanguage } from "@/src/hooks/use-language";
 import { getTryOnError } from "@/src/features/(web)/virtual-try-on/errors";
 import { useGetCoinsPackages, usePurchaseCoinsPackage, useGetStoreBalance } from "../hooks";
+import { isPackageOnSale, getFeaturedLabel } from "../api";
 
 /** Package fields arrive as numbers or numeric strings; anything else reads as 0. */
 function toNumber(value: number | string | null | undefined): number {
@@ -33,9 +34,9 @@ export function BuyPointsPageContent() {
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
-    const packages = (packagesData?.packages ?? []).filter((pkg) => pkg.is_active && toNumber(pkg.coins_count) > 0);
+    const packages = (packagesData?.packages ?? []).filter(isPackageOnSale);
     const activePackage = packages.find((pkg) => pkg.id === selectedId)
-        ?? packages.find((pkg) => toNumber(pkg.coins_count) === 100)
+        ?? packages.find((pkg) => pkg.is_featured)
         ?? packages[0]
         ?? null;
 
@@ -118,7 +119,7 @@ export function BuyPointsPageContent() {
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4" role="radiogroup" aria-label="باقات العملات">
                                 {packages.map((pkg) => {
                                     const isSelected = activePackage?.id === pkg.id;
-                                    const isPopular = toNumber(pkg.coins_count) === 100;
+                                    const badge = getFeaturedLabel(pkg);
                                     return (
                                         <button
                                             type="button"
@@ -131,9 +132,9 @@ export function BuyPointsPageContent() {
                                                 isSelected ? "border-blue-3 bg-blue-50/20" : "border-gray-200"
                                             )}
                                         >
-                                            {isPopular && (
+                                            {badge && (
                                                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-3 text-white text-[10px] px-3 py-1 rounded-full font-medium shadow-sm whitespace-nowrap">
-                                                    الأكثر شيوعًا
+                                                    {badge}
                                                 </span>
                                             )}
                                             <span className="text-3xl font-medium mb-1 text-blue-4">{toNumber(pkg.coins_count)}</span>

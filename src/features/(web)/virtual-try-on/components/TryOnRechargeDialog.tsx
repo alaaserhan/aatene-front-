@@ -8,17 +8,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/src/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
 import { useGetCoinsPackages, usePurchaseForMe } from "@/src/features/(dashboard)/coins/hooks";
+import { getFeaturedLabel, getPackageName, isPackageOnSale } from "@/src/features/(dashboard)/coins/api";
+import { useLanguage } from "@/src/hooks/use-language";
 import { cn } from "@/src/lib/utils";
 import { getTryOnError } from "../errors";
+import { useTryOnInfo } from "../hooks";
 import { TryOnIcon } from "./TryOnIcon";
 import { isCoinsEnabled } from "@/src/config/features";
 
+/** Figma writes prices as "35$"; cents show only when there are any. */
 function formatPackagePrice(price: string, currency = "USD") {
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: 2 }).format(Number(price));
-  } catch {
-    return `${Number(price).toLocaleString("en-US")} ${currency}`;
-  }
+  const amount = Number(price).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return currency.toUpperCase() === "USD" ? `${amount}$` : `${amount} ${currency}`;
 }
 
 type RechargeDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
@@ -41,14 +42,19 @@ function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
 
 function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boolean> }) {
   const packagesQuery = useGetCoinsPackages();
+  const info = useTryOnInfo().data;
+  // Figma has two headlines: the free coins ran out, or what is left does not cover one try.
+  const freeRanOut = info?.free_coins_left === 0 && !info.paid_coins_left;
+  const dailyCoins = info?.daily_coins ?? 0;
   const purchase = usePurchaseForMe();
   const queryClient = useQueryClient();
+  const locale = useLanguage();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const packages = (packagesQuery.data?.packages ?? []).filter((item) => item.is_active && Number(item.coins_count) > 0 && Number.isFinite(Number(item.price)) && Number(item.price) >= 0);
-  const selected = packages.find((item) => item.id === selectedId) ?? packages[0];
+  const packages = (packagesQuery.data?.packages ?? []).filter(isPackageOnSale);
+  const selected = packages.find((item) => item.id === selectedId) ?? packages.find((item) => item.is_featured) ?? packages[0];
   const busy = purchase.isPending || submitted;
 
   async function refreshBalance() {
@@ -68,8 +74,8 @@ function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boole
     purchaseLockRef.current = true;
     setError("");
     try {
-      const callback = new URL(window.location.href);
-      callback.hash = "";
+      // Always come back to the room: it shows the result of the payment.
+      const callback = new URL(`/${locale}/virtual-try-on`, window.location.origin);
       const result = await purchase.mutateAsync({ package_id: selected.id, callback_url: callback.toString() });
       // A created transaction is not proof that payment was completed.
       setSubmitted(true);
@@ -97,30 +103,32 @@ function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boole
 
   return <>
     <DialogClose disabled={purchase.isPending} className="absolute end-6 top-5 z-10 grid size-8 place-items-center rounded-full hover:bg-slate-100" aria-label="إغلاق"><TryOnIcon name="close" /></DialogClose>
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-3xl bg-linear-to-b from-[#3c5d80]/10 to-transparent" />
+    <div className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-3xl bg-linear-to-b from-c2-navy-610/10 to-transparent" />
     <div className="relative grid min-w-0 md:min-h-140 md:grid-cols-[minmax(0,630fr)_minmax(0,377fr)]">
       <div className="flex min-w-0 flex-col items-center justify-center gap-4 px-5 pb-8 pt-14 text-center sm:px-6 md:pb-14 md:pt-28">
         <div className="max-w-96 space-y-2">
-          <DialogTitle className="text-xl font-bold leading-[33px] tracking-[-0.6px] text-blue-3 sm:text-2xl">رصيدك غير كافٍ لتجربة جديدة</DialogTitle>
-          <DialogDescription className="text-[13.5px] leading-[22px] text-[#64748b]">احصل على رصيد إضافي الآن، وواصل تجربة إطلالاتك المفضلة.</DialogDescription>
+          <DialogTitle className="text-xl font-bold leading-[33px] tracking-[-0.6px] text-c2-navy-700 sm:text-2xl">{freeRanOut ? "انتهى الرصيد المجاني لهذا اليوم" : "رصيدك غير كافٍ"}</DialogTitle>
+          <DialogDescription className="text-[13.5px] leading-[21.94px] text-c2-slate-500">{dailyCoins > 0 ? <>{dailyCoins === 2 ? "رصيدان مجانيان جديدان" : <><bdi className="font-digits">{dailyCoins}</bdi> رصيد مجاني جديد</>} بانتظارك غدًا، أو احصل على رصيد إضافي الآن</> : "احصل على رصيد إضافي لمتابعة تجربة الملابس."}</DialogDescription>
         </div>
 
-        {packagesQuery.isPending ? <div role="status" className="grid min-h-48 w-full place-items-center text-blue-3"><Loader2 className="size-7 animate-spin" /><span className="sr-only">جارٍ تحميل خيارات الشحن</span></div>
+        {packagesQuery.isPending ? <div role="status" className="grid min-h-48 w-full place-items-center text-c2-navy-700"><Loader2 className="size-7 animate-spin" /><span className="sr-only">جارٍ تحميل خيارات الشحن</span></div>
           : packagesQuery.isError ? <div role="alert" className="flex min-h-48 flex-col items-center justify-center gap-3"><p className="text-sm text-c2-danger">تعذر تحميل خيارات الشحن.</p><Button variant="outline" onClick={() => void packagesQuery.refetch()}>إعادة المحاولة</Button></div>
-            : !packages.length ? <p role="status" className="py-16 text-sm text-[#64748b]">لا تتوفر خيارات لشحن الرصيد حاليًا. يرجى المحاولة لاحقًا.</p>
-              : <fieldset disabled={busy} className="w-full min-w-0 max-w-[559px] pb-2 pt-8">
+            : !packages.length ? <p role="status" className="py-16 text-sm text-c2-slate-500">لا تتوفر خيارات لشحن الرصيد حاليًا. يرجى المحاولة لاحقًا.</p>
+              : <fieldset disabled={busy} className="w-full min-w-0 max-w-[559px] pb-2 pt-12">
                 <legend className="sr-only">اختر رصيد الشحن</legend>
-                <div className={cn("grid grid-cols-2 items-end gap-x-3 gap-y-8", packages.length === 1 ? "grid-cols-1" : packages.length === 3 ? "sm:grid-cols-3" : packages.length > 3 && "lg:grid-cols-4")}>
+                <div className={cn("grid grid-cols-2 items-center gap-x-3 gap-y-8", packages.length === 1 ? "grid-cols-1" : packages.length === 3 ? "sm:grid-cols-3" : packages.length > 3 && "lg:grid-cols-4")}>
                   {packages.map((item) => {
                     const checked = selected?.id === item.id;
                     return <label key={item.id} className="relative block min-w-0 cursor-pointer">
                       <input type="radio" name="try-on-coins-package" value={item.id} checked={checked} onChange={() => setSelectedId(item.id)} className="peer sr-only" />
-                      <span className={cn("relative flex h-35 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-blue-3 bg-white px-3 py-4 text-[#1c1c1c] transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-blue-3 peer-focus-visible:ring-offset-4 peer-disabled:cursor-default", checked && "-translate-y-4 border-2 bg-linear-[162deg,rgba(255,255,255,0.2)_26%,rgba(88,143,208,0.2)_54%] text-blue-3 sm:h-[157px]")}>
-                        <span className="absolute start-2 top-2"><TryOnIcon name={checked ? "packageSelected" : "packageUnselected"} /></span>
-                        <span className="text-sm font-bold">شحن الرصيد</span>
-                        <span className="font-digits text-2xl font-bold leading-none" dir="ltr">{Number(item.coins_count).toLocaleString("en-US")}</span>
-                        <span className="text-xs text-[#4b5563]">عملة</span>
-                        <span className="w-full border-t border-[#3c5e85]/20 pt-2 font-digits text-base font-bold leading-5" dir="ltr">{formatPackagePrice(item.price, item.currency)}</span>
+                      <span className={cn("relative flex h-35 min-w-0 flex-col items-center justify-center rounded-2xl border border-c2-navy-700 bg-white px-3 text-c2-neutral-950 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-c2-navy-700 peer-focus-visible:ring-offset-4 peer-disabled:cursor-default", checked && "h-[157px] -translate-y-9 border-2 bg-c2-blue-150")}>
+                        <span className="absolute start-2.5 top-2.5"><TryOnIcon name={checked ? "packageSelected" : "packageUnselected"} /></span>
+                        {getFeaturedLabel(item) && <span className="absolute inset-x-0 -top-2.5 mx-auto w-fit max-w-full truncate rounded-full border border-white/30 bg-linear-to-r from-c2-navy-700 to-c2-navy-350 px-[11px] py-[3px] text-[10.5px] font-bold leading-[15.75px] text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">{getFeaturedLabel(item)}</span>}
+                        {/* shrink-0 keeps the full line box, so Arabic dots are never clipped. */}
+                        <span className="w-full shrink-0 truncate px-4 text-base font-bold leading-6 tracking-[-0.6px]">{getPackageName(item)}</span>
+                        <span className={cn("mt-1 shrink-0 font-digits font-bold tracking-[-0.6px]", checked ? "text-[28px] leading-7 text-c2-navy-700" : "text-2xl leading-6")} dir="ltr">{Number(item.coins_count).toLocaleString("en-US")}</span>
+                        <span className={cn("mt-1 shrink-0 text-xs font-medium leading-[16.5px]", checked ? "text-c2-navy-700" : "text-c2-slate-650")}>رصيد</span>
+                        <span className="mt-2 w-full shrink-0 border-t border-c2-navy-610/20 pt-3 font-digits text-base font-bold leading-[19.5px]" dir="ltr">{formatPackagePrice(item.price, item.currency)}</span>
                       </span>
                     </label>;
                   })}
@@ -130,13 +138,13 @@ function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boole
         <div className="flex w-full max-w-[535px] flex-col items-center gap-3 pt-2">
           {error && <p role="alert" className="text-sm leading-relaxed text-c2-danger">{error}</p>}
           {submitted ? <>
-            <p role="status" className="text-sm leading-relaxed text-blue-3">تم إرسال طلب الشحن. يُحدّث رصيدك بعد تأكيد الدفع.</p>
-            <Button className="h-13 w-full bg-blue-3 font-bold text-white" onClick={() => void refreshBalance()} disabled={refreshing}>{refreshing && <Loader2 className="size-4 animate-spin" />}تحديث الرصيد</Button>
-          </> : <Button className="h-13 w-full rounded-lg bg-blue-3 text-base font-bold text-white shadow-[0_4px_6px_-4px_rgba(212,168,67,0.25)]" onClick={() => void checkout()} disabled={!selected || busy || packagesQuery.isFetching || packagesQuery.isError}>{purchase.isPending ? <Loader2 className="size-4 animate-spin" /> : <span className="order-last rotate-180"><TryOnIcon name="paymentArrow" /></span>}{purchase.isPending ? "جارٍ فتح الدفع..." : "احصل على الرصيد الآن"}</Button>}
-          <p className="flex items-center justify-center gap-1.5 text-xs text-[#6a7282]"><TryOnIcon name="paymentLock" />تُستكمل عملية الدفع عبر بوابة الدفع</p>
+            <p role="status" className="text-sm leading-relaxed text-c2-navy-700">تم إرسال طلب الشحن. يُحدّث رصيدك بعد تأكيد الدفع.</p>
+            <Button className="h-13 w-full bg-c2-navy-700 font-bold text-white" onClick={() => void refreshBalance()} disabled={refreshing}>{refreshing && <Loader2 className="size-4 animate-spin" />}تحديث الرصيد</Button>
+          </> : <Button className="h-13 w-full rounded-lg bg-c2-navy-700 text-base font-bold text-white shadow-[0_4px_6px_-4px_rgba(212,168,67,0.25)]" onClick={() => void checkout()} disabled={!selected || busy || packagesQuery.isFetching || packagesQuery.isError}>{purchase.isPending ? <Loader2 className="size-4 animate-spin" /> : <span className="order-last rotate-180"><TryOnIcon name="paymentArrow" /></span>}{purchase.isPending ? "جارٍ فتح الدفع..." : "احصل على الرصيد الآن"}</Button>}
+          <p className="flex items-center justify-center gap-1.5 text-xs text-c2-slate-600"><TryOnIcon name="paymentLock" />الدفع آمن ومشفر بالكامل</p>
         </div>
       </div>
-      <div className="order-first flex items-center justify-center bg-[#3c5d80]/5 py-5 md:order-last md:min-h-140">
+      <div className="order-first flex items-center justify-center bg-c2-navy-610-a5 py-5 md:order-last md:min-h-140">
         <div className="relative h-32 w-35 overflow-hidden sm:h-40 sm:w-44 md:h-[281px] md:w-[307px]"><Image src="/virtual-try-on/261d3.png" alt="" width={580} height={317} className="absolute max-w-none" style={{ width: "188.91%", height: "112.89%", left: "-46.89%", top: "-5.78%" }} aria-hidden="true" /></div>
       </div>
     </div>

@@ -182,6 +182,59 @@
   --c2-olive-600: #baa804;
   /* gold — coins balance call to action (merchant points card) */
   --c2-gold-500: #ffa600;
+  /* try-on room and coins packages (Figma 'نظام التلبيس') */
+  --c2-navy-925: #17263a; /* headings in the try-on room and dashboard tables */
+  --c2-navy-110: #cad5e2; /* outline button border (try-on 'change photo') */
+  --c2-navy-80: #d9e3f0; /* collapsible card border (try-on customisation) */
+  --c2-navy-40: #edf3f8; /* soft icon chip / status pill background */
+  --c2-navy-400-a10: #5b87b91a; /* page title icon box */
+  --c2-blue-100: #ebf3fd; /* info alert background (try-on balance banner) */
+  --c2-slate-200: #e2e8f0; /* card and results-strip border */
+  --c2-neutral-150: #e8e8e8; /* custom scrollbar track */
+  --c2-green-50: #e8f5e9; /* active-subscription pill background */
+  --c2-green-700: #2e7d32; /* active-subscription crown chip */
+  --c2-green-900: #1b5e20; /* active-subscription pill text */
+  --c2-red-50: #fff1f2; /* soft delete button background */
+  --c2-orange-50: #fff7ed; /* depleted-balance alert background */
+  --c2-orange-500: #f97316; /* depleted-balance alert border */
+  --c2-orange-450: #ec7423; /* depleted-balance alert text */
+  --c2-amber-500: #ff9900; /* paid-package crown gradient start */
+  --c2-amber-300: #f7b147; /* paid-package crown gradient end */
+  --c2-neutral-640-a76: #575757c2; /* translucent chip over photos (try-on expiry) */
+  --c2-slate-25: #f8fafc; /* inset panel / page background in the try-on room */
+  --c2-slate-400: #98a2b3; /* placeholder and hint text */
+  --c2-navy-920: #1c274c; /* popup headline (try-on entry) */
+  --c2-navy-930: #1a253c; /* popup body text (try-on entry) */
+  --c2-navy-350: #6698d0; /* 'most requested' badge gradient end */
+  --c2-slate-560: #5c6370; /* popup secondary text */
+  --c2-slate-650: #4b5563; /* package card unit label */
+  --c2-gray-50: #f9fafb; /* form input background (admin dialogs) */
+  --c2-gray-100: #f3f4f6; /* dialog header and footer rules */
+  --c2-gray-200: #e5e7eb; /* form input border / secondary button border */
+  --c2-gray-400: #99a1af; /* stat card label */
+  --c2-gray-600: #4a5565; /* secondary button text */
+  --c2-gray-700: #364153; /* form label */
+  --c2-gray-800: #1e2939; /* switch row label */
+  --c2-gray-850: #1f2937; /* dropdown value text */
+  --c2-slate-300: #ccced7; /* admin table row rule / dropdown border */
+  --c2-navy-660: #343c60; /* admin table cell text */
+  --c2-navy-55: #e3e9ec; /* admin tabs track */
+  --c2-navy-60: #e8eef3; /* admin page header border */
+  --c2-navy-70-a60: #e1e6ed99; /* admin table header background */
+  --c2-neutral-350: #c6c6c6; /* search placeholder */
+  --c2-cyan-50: #ccf6fb; /* view action chip */
+  --c2-red-450-a10: #fb37481a; /* delete action chip */
+  --c2-neutral-210: #dedfe1; /* settings card border */
+  --c2-neutral-760: #3d3d3d; /* settings page title */
+  --c2-neutral-430: #949494; /* settings page description */
+  --c2-neutral-720: #393939; /* settings labels */
+  --c2-navy-450: #5e8cbe; /* pill save button border */
+  --c2-green-450-a10: #1fc16b1a; /* money stat icon box */
+  --c2-green-550-a10: #34a8531a; /* 'active' user pill background */
+  --c2-blue-150: #dee9f6; /* selected try-on package card */
+  --c2-green-450: #34c759; /* iOS-style switch, on state */
+  --c2-emerald-600: #059669; /* 'active' user pill text */
+  --c2-slate-30: #f7f9fc; /* subscription summary panels */
 
   /* semantic aliases */
   --c2-primary: var(--c2-navy-700);
@@ -327,6 +380,58 @@
   --color-c2-lime-100: var(--c2-lime-100);
   --color-c2-olive-600: var(--c2-olive-600);
   --color-c2-gold-500: var(--c2-gold-500);
+  --color-c2-navy-925: var(--c2-navy-925);
+  --color-c2-navy-110: var(--c2-navy-110);
+  --color-c2-navy-80: var(--c2-navy-80);
+  --color-c2-navy-40: var(--c2-navy-40);
+  --color-c2-navy-400-a10: var(--c2-navy-400-a10);
+  --color-c2-blue-100: var(--c2-blue-100);
+  --color-c2-slate-200: var(--c2-slate-200);
+  --color-c2-neutral-150: var(--c2-neutral-150);
+  --color-c2-green-50: var(--c2-green-50);
+  --color-c2-green-700: var(--c2-green-700);
+  --color-c2-green-900: var(--c2-green-900);
+  --color-c2-red-50: var(--c2-red-50);
+  --color-c2-orange-50: var(--c2-orange-50);
+  --color-c2-orange-500: var(--c2-orange-500);
+  --color-c2-orange-450: var(--c2-orange-450);
+  --color-c2-amber-500: var(--c2-amber-500);
+  --color-c2-amber-300: var(--c2-amber-300);
+  --color-c2-neutral-640-a76: var(--c2-neutral-640-a76);
+  --color-c2-slate-25: var(--c2-slate-25);
+  --color-c2-slate-400: var(--c2-slate-400);
+  --color-c2-navy-920: var(--c2-navy-920);
+  --color-c2-navy-930: var(--c2-navy-930);
+  --color-c2-navy-350: var(--c2-navy-350);
+  --color-c2-slate-560: var(--c2-slate-560);
+  --color-c2-slate-650: var(--c2-slate-650);
+  --color-c2-gray-50: var(--c2-gray-50);
+  --color-c2-gray-100: var(--c2-gray-100);
+  --color-c2-gray-200: var(--c2-gray-200);
+  --color-c2-gray-400: var(--c2-gray-400);
+  --color-c2-gray-600: var(--c2-gray-600);
+  --color-c2-gray-700: var(--c2-gray-700);
+  --color-c2-gray-800: var(--c2-gray-800);
+  --color-c2-gray-850: var(--c2-gray-850);
+  --color-c2-slate-300: var(--c2-slate-300);
+  --color-c2-navy-660: var(--c2-navy-660);
+  --color-c2-navy-55: var(--c2-navy-55);
+  --color-c2-navy-60: var(--c2-navy-60);
+  --color-c2-navy-70-a60: var(--c2-navy-70-a60);
+  --color-c2-neutral-350: var(--c2-neutral-350);
+  --color-c2-cyan-50: var(--c2-cyan-50);
+  --color-c2-red-450-a10: var(--c2-red-450-a10);
+  --color-c2-neutral-210: var(--c2-neutral-210);
+  --color-c2-neutral-760: var(--c2-neutral-760);
+  --color-c2-neutral-430: var(--c2-neutral-430);
+  --color-c2-neutral-720: var(--c2-neutral-720);
+  --color-c2-navy-450: var(--c2-navy-450);
+  --color-c2-green-450-a10: var(--c2-green-450-a10);
+  --color-c2-green-550-a10: var(--c2-green-550-a10);
+  --color-c2-blue-150: var(--c2-blue-150);
+  --color-c2-green-450: var(--c2-green-450);
+  --color-c2-emerald-600: var(--c2-emerald-600);
+  --color-c2-slate-30: var(--c2-slate-30);
   --color-c2-primary: var(--c2-primary);
   --color-c2-danger: var(--c2-danger);
   --color-c2-warning: var(--c2-warning);

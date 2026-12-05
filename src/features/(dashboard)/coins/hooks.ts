@@ -101,6 +101,28 @@ export function useGetCoinsPackages(enabled = true) {
     });
 }
 
+export function useMySubscription(enabled = true) {
+    const { isLoggedIn } = useAuth();
+    return useQuery({
+        queryKey: ["my-coins", "subscription"],
+        queryFn: ({ signal }) => api.getMySubscription(signal),
+        enabled: enabled && isLoggedIn && isCoinsEnabled(),
+        staleTime: 30_000,
+        retry: false,
+    });
+}
+
+export function useMyPurchases(page: number, perPage = 10, enabled = true) {
+    const { isLoggedIn } = useAuth();
+    return useQuery({
+        queryKey: ["my-coins", "purchases", page, perPage],
+        queryFn: ({ signal }) => api.getMyPurchases({ page, per_page: perPage }, signal),
+        enabled: enabled && isLoggedIn && isCoinsEnabled(),
+        placeholderData: (previous) => previous,
+        retry: false,
+    });
+}
+
 export function usePurchaseForMe() {
     return useMutation({
         mutationFn: api.purchaseForMe,

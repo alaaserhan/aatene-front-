@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="ion:stats-chart-outline">
+<path id="Vector" d="M3.375 15H4.875C5.08211 15 5.25 15.1679 5.25 15.375V22.125C5.25 22.3321 5.08211 22.5 4.875 22.5H3.375C3.16789 22.5 3 22.3321 3 22.125V15.375C3 15.1679 3.16789 15 3.375 15Z" stroke-linecap="round" stroke-linejoin="round" stroke="#1A253C"/>
+<path id="Vector_2" d="M13.875 10.5H15.375C15.5821 10.5 15.75 10.6679 15.75 10.875V22.125C15.75 22.3321 15.5821 22.5 15.375 22.5H13.875C13.6679 22.5 13.5 22.3321 13.5 22.125V10.875C13.5 10.6679 13.6679 10.5 13.875 10.5Z" stroke-linecap="round" stroke-linejoin="round" stroke="#1A253C"/>
+<path id="Vector_3" d="M19.125 5.25H20.625C20.8321 5.25 21 5.41789 21 5.625V22.125C21 22.3321 20.8321 22.5 20.625 22.5H19.125C18.9179 22.5 18.75 22.3321 18.75 22.125V5.625C18.75 5.41789 18.9179 5.25 19.125 5.25Z" stroke-linecap="round" stroke-linejoin="round" stroke="#1A253C"/>
+<path id="Vector_4" d="M8.625 1.5H10.125C10.3321 1.5 10.5 1.66789 10.5 1.875V22.125C10.5 22.3321 10.3321 22.5 10.125 22.5H8.625C8.41789 22.5 8.25 22.3321 8.25 22.125V1.875C8.25 1.66789 8.41789 1.5 8.625 1.5Z" stroke-linecap="round" stroke-linejoin="round" stroke="#1A253C"/>
+</g>
+</svg>

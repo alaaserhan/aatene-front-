@@ -7,7 +7,7 @@ import { useApiQuery } from "@/src/hooks/use-api-query";
 import { useAuth } from "@/src/auth";
 import { tryOnApi } from "./api";
 import { getTryOnError, isTryOnDisabled, hasInsufficientTryOnBalance } from "./errors";
-import type { TryOnGenerationStatus, TryOnInfo } from "./types";
+import { isGenerationInProgress, type TryOnGenerationStatus, type TryOnInfo } from "./types";
 
 export const tryOnKeys = {
   all: ["try-on"] as const,
@@ -145,6 +145,20 @@ export function useGenerateTryOn() {
   });
 }
 
+export function useDeleteTryOnGeneration() {
+  const queryClient = useQueryClient();
+  const onError = useMutationError("تعذر حذف النتيجة. يرجى المحاولة مجددًا.");
+  return useMutation({
+    mutationFn: tryOnApi.deleteGeneration,
+    onSuccess: async (_data, uuid) => {
+      toast.success("تم حذف النتيجة بنجاح");
+      queryClient.removeQueries({ queryKey: tryOnKeys.generation(uuid) });
+      await queryClient.invalidateQueries({ queryKey: tryOnKeys.generations });
+    },
+    onError,
+  });
+}
+
 export function useTryOnGenerations(page = 1, enabled = true) {
   const queryClient = useQueryClient();
   const statuses = useRef(new Map<string, TryOnGenerationStatus>());
@@ -152,13 +166,14 @@ export function useTryOnGenerations(page = 1, enabled = true) {
     queryKey: [...tryOnKeys.generations, page],
     queryFn: ({ signal }) => tryOnApi.getGenerations(page, signal),
     enabled,
-    refetchInterval: (query) => query.state.data?.items.some((item) => item.status === "pending") ? 5_000 : false,
+    refetchInterval: (query) => query.state.data?.items.some((item) => isGenerationInProgress(item.status)) ? 5_000 : false,
   });
   useEffect(() => {
     if (!enabled || !query.data) return;
     let finished = false;
     for (const generation of query.data.items) {
-      if (statuses.current.get(generation.uuid) === "pending" && generation.status !== "pending") finished = true;
+      const previous = statuses.current.get(generation.uuid);
+      if (previous && isGenerationInProgress(previous) && !isGenerationInProgress(generation.status)) finished = true;
       statuses.current.set(generation.uuid, generation.status);
     }
     if (finished) void queryClient.invalidateQueries({ queryKey: tryOnKeys.info });
@@ -171,6 +186,6 @@ export function useTryOnGeneration(uuid: string, enabled = true) {
     queryKey: tryOnKeys.generation(uuid),
     queryFn: ({ signal }) => tryOnApi.getGenerationByUuid(uuid, signal),
     enabled: enabled && !!uuid,
-    refetchInterval: (query) => query.state.data?.status === "pending" ? 5_000 : false,
+    refetchInterval: (query) => query.state.data && isGenerationInProgress(query.state.data.status) ? 5_000 : false,
   });
 }

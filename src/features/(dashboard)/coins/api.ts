@@ -23,12 +23,88 @@ const getHeaders = (storeId?: number | string) => {
 
 export interface CoinPackage {
     id: number;
+    /** Plain text, not a translation map. Older packages may still lack it. */
+    name?: string | null;
     coins_count: number | string;
     price: string;
     currency?: string;
-    is_active: boolean;
+    is_featured?: boolean;
+    /** Badge text of a featured package; null means the default text. */
+    featured_label?: string | null;
+    /** Inactive packages are not listed to buyers. */
+    is_active?: boolean;
     created_at: string | null;
     updated_at: string | null;
+}
+
+/** A missing name shows as a dash; nothing is made up in place of server data. */
+export function getPackageName(item: { name?: string | null } | null | undefined): string {
+    return item?.name?.trim() || "—";
+}
+
+/** The badge text of a featured package, or null when there is nothing to show. */
+export function getFeaturedLabel(item: { is_featured?: boolean; featured_label?: string | null }): string | null {
+    return item.is_featured ? item.featured_label?.trim() || null : null;
+}
+
+/** A package is on sale unless the response marks it inactive. */
+export function isPackageOnSale(item: CoinPackage): boolean {
+    return item.is_active !== false
+        && Number(item.coins_count) > 0
+        && Number.isFinite(Number(item.price))
+        && Number(item.price) >= 0;
+}
+
+/** A paid package purchase, as listed for the user and for the admin. */
+export interface CoinPurchase {
+    id: number;
+    uuid?: string;
+    package: { id: number; name: string | null; coins_count: number } | null;
+    coins_amount: number;
+    price: string | number | null;
+    /** Set when the package was bought for a store instead of the buyer's own balance. */
+    store: { id: number; name: string } | null;
+    purchased_at: string;
+}
+
+export interface ListPagination {
+    total: number;
+    count: number;
+    per_page: number;
+    current_page: number;
+    total_pages: number;
+}
+
+export interface PaginatedList<T> extends BaseResponse {
+    items: T[];
+    pagination: ListPagination;
+}
+
+/** How the balance splits between free (daily / welcome) and paid coins. */
+export interface CoinBalanceSplit {
+    /** Spent first; reset every day at `daily_reset_at`. */
+    free_coins_left?: number;
+    /** Bought or given by an admin; never expire. */
+    paid_coins_left?: number;
+    /** Null when daily coins are switched off. */
+    daily_reset_at?: string | null;
+    /** The latest package bought, only while paid coins are left. */
+    active_package?: { id: number; name: string | null; coins_count: number } | null;
+}
+
+export interface MySubscriptionResponse extends BaseResponse, CoinBalanceSplit {
+    /** The latest package bought for the user's own balance; null when they never bought one. */
+    current_package: {
+        id: number;
+        name: string | null;
+        coins_count: number;
+        price: string | number;
+        purchased_at: string;
+    } | null;
+    coins_total: number;
+    coins_used: number;
+    coins_left: number;
+    purchases_count: number;
 }
 
 export interface CoinTransaction {
@@ -233,6 +309,19 @@ export const purchaseForMe = async (
 ): Promise<MyPurchaseResponse> => {
     const endpoint = "/coins/mine/purchase";
     const { data } = await api.post<MyPurchaseResponse>(endpoint, body, { silent: true });
+    return requireSuccess(data);
+};
+
+export const getMySubscription = async (signal?: AbortSignal): Promise<MySubscriptionResponse> => {
+    const { data } = await api.get<MySubscriptionResponse>("/coins/mine/subscription", { signal, silent: true });
+    return requireSuccess(data);
+};
+
+export const getMyPurchases = async (
+    params: { page: number; per_page: number },
+    signal?: AbortSignal
+): Promise<PaginatedList<CoinPurchase>> => {
+    const { data } = await api.get<PaginatedList<CoinPurchase>>("/coins/mine/purchases", { params, signal, silent: true });
     return requireSuccess(data);
 };
 

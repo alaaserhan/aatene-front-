@@ -13,7 +13,7 @@ import {
 import { useGetRoles } from "../../roles/hooks";
 import { Button } from "@/src/components/ui/button";
 import { FormInput } from "@/src/components/ui/FormInput";
-import { ReusableDropdown } from "@/src/components/ui/ReusableDropdown"; // استخدام ReusableDropdown
+import { ReusableDropdown } from "@/src/components/ui/ReusableDropdown";
 import {
   Ban,
   Loader2,
@@ -27,6 +27,7 @@ import { cn, isVideoFile } from "@/src/lib/utils";
 import { ToggleSwitch } from "@/src/components/ui/ToggleSwitch";
 import { UserUpdatePayload } from "../api";
 import { isUserBanned } from "../utils";
+import { UserCoinsCard } from "../../virtual-try-on/components/UserCoinsCard";
 import {
   DEFAULT_COUNTRY_CODE,
   joinPhoneCountryCode,
@@ -474,7 +475,6 @@ export function UserDetailsSidebar({
               required
             />
 
-            {/* تم استبدال FormSelect بـ ReusableDropdown مع Label مخصص */}
             <div className="space-y-2">
               <label className="block text-sm font-medium mb-2">الدور <span className="text-red-500">*</span></label>
               <ReusableDropdown
@@ -483,12 +483,12 @@ export function UserDetailsSidebar({
                 onChange={(val) => setValue("roles", val, { shouldValidate: true })}
                 placeholder={isLoadingRoles ? "جاري التحميل..." : "اختر الدور"}
                 error={errors.roles?.message}
-                className="h-[46px]" // تعديل الطول ليتناسب مع FormInput
+                className="h-[46px]"
               />
             </div>
 
             <FormInput
-              label="البريد الالكتروني"
+              label="البريد الإلكتروني"
               type="email"
               placeholder="example@gmail.com"
               {...register("email")}
@@ -527,6 +527,8 @@ export function UserDetailsSidebar({
                 </p>
               )}
             </div>
+
+            <UserCoinsCard userId={user.id} />
 
             <div className="flex items-center gap-3 mt-6 flex-wrap">
               <Button
