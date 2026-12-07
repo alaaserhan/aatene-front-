@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useApiQuery } from "@/src/hooks/use-api-query";
-import { useLanguage } from "@/src/hooks/use-language";
 import { useAuth } from "@/src/auth";
 import { tryOnApi } from "./api";
 import { getTryOnError, isTryOnDisabled, hasInsufficientTryOnBalance } from "./errors";
@@ -73,35 +72,6 @@ export function useTryOnList(enabled = true) {
   return query;
 }
 
-export function useTryOnProductIndex(enabled: boolean) {
-  const { user } = useAuth();
-  const locale = useLanguage();
-  const storageKey = user && `aatene:try-on:eligible:${user.id}:${locale}`;
-  const query = useApiQuery({
-    queryKey: [...tryOnKeys.products, "eligibility", user?.id],
-    queryFn: async ({ signal }) => {
-      const index = await tryOnApi.getProductIndex(signal);
-      try {
-        if (storageKey && !signal.aborted) sessionStorage.setItem(storageKey, JSON.stringify(index));
-      } catch { /* Storage is optional. */ }
-      return index;
-    },
-    initialData: () => {
-      if (!storageKey || typeof window === "undefined") return undefined;
-      try {
-        const cached = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
-        if (cached && typeof cached === "object" && !Array.isArray(cached) && Object.values(cached).every((name) => typeof name === "string")) return cached as Record<number, string>;
-      } catch { /* Fall back to the network. */ }
-      return undefined;
-    },
-    initialDataUpdatedAt: 0,
-    enabled: enabled && !!user,
-    staleTime: 300_000,
-  });
-  useTryOnAvailability(query.error);
-  return query;
-}
-
 function useMutationError(fallback: string) {
   const queryClient = useQueryClient();
   return (error: unknown) => {
@@ -135,7 +105,7 @@ function useTryOnListMutation(action: "add" | "remove") {
       toast.success(data.message);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tryOnKeys.list }),
-        queryClient.invalidateQueries({ queryKey: tryOnKeys.products, predicate: (query) => query.queryKey[2] !== "eligibility" }),
+        queryClient.invalidateQueries({ queryKey: tryOnKeys.products }),
         queryClient.invalidateQueries({ queryKey: tryOnKeys.info }),
       ]);
     },

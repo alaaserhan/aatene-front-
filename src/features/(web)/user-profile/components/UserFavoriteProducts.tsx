@@ -42,6 +42,7 @@ export default function UserFavoriteProducts({ userId }: UserFavoriteProductsPro
                     <ProductCard
                         key={product.id}
                         id={product.id}
+                        isTryOnAvailable={product.is_try_on_available}
                         name={product.name}
                         slug={product.slug}
                         cover={product.cover || "/placeholder.png"}

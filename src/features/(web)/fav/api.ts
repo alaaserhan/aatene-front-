@@ -22,6 +22,7 @@ export interface FavoriteItem {
         slug: string;
         name: string;
         description: string;
+        is_try_on_available?: boolean;
         short_description: string;
         cover: string;
         shown: boolean;

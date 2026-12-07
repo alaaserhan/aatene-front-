@@ -39,12 +39,6 @@ export const tryOnApi = {
     const { data } = await axiosInstance.get<PaginatedResponse<TryOnProduct>>(`${BASE_PATH}/list`, { params: { page: 1, per_page: 100 }, signal, silent: true });
     return requireSuccess(data);
   },
-  async getProductIndex(signal?: AbortSignal): Promise<Record<number, string>> {
-    const getPage = (page: number) => tryOnApi.getProducts({ page, per_page: 100 }, signal);
-    const first = await getPage(1);
-    const remaining = await Promise.all(Array.from({ length: first.pagination.total_pages - 1 }, (_, index) => getPage(index + 2)));
-    return Object.fromEntries([first, ...remaining].flatMap(({ items }) => items.map(({ id, name }) => [id, name])));
-  },
   async addToList(productId: number) {
     const { data } = await axiosInstance.post<ApiResponse>(`${BASE_PATH}/list/add`, { product_id: productId }, { silent: true });
     return requireSuccess(data);

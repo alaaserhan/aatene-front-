@@ -287,6 +287,7 @@ export default function FavoritesContent({
                                 <ProductCard
                                     key={item.id}
                                     id={item.favs.id || item.id}
+                                    isTryOnAvailable={item.favs?.is_try_on_available}
                                     name={item.favs.name || "اسم المنتج"}
                                     slug={item.favs.slug}
                                     cover={item.favs.cover || ""}

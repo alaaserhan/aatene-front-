@@ -71,6 +71,7 @@ export default function StoreFavoritesSection({ storeId, storeType }: { storeId:
                             <ProductCard
                                 key={item.id}
                                 id={item.id}
+                                isTryOnAvailable={item.is_try_on_available}
                                 name={item.name}
                                 slug={item.slug}
                                 cover={item.cover || "/placeholder.png"}

@@ -8,35 +8,57 @@ import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
 import { useLanguage } from "@/src/hooks/use-language";
+import { useAuth } from "@/src/auth";
 import { cn } from "@/src/lib/utils";
-import { useAddToTryOnList, useTryOnInfo, useTryOnProductIndex, useTryOnList } from "../hooks";
+import { useAddToTryOnList, useTryOnInfo, useTryOnList } from "../hooks";
 import { TryOnIcon } from "./TryOnIcon";
 import { productImageActionClassName } from "../../product/components/productImageAction";
 import { TryOnRechargeDialog } from "./TryOnRechargeDialog";
 import { isCoinsEnabled } from "@/src/config/features";
 
-export function TryOnProductEntry({ productId, className, variant = "default" }: { productId: number; className?: string; variant?: "default" | "card" }) {
+interface TryOnProductEntryProps {
+  productId: number;
+  productName: string;
+  /** The product's `is_try_on_available` flag from the API. */
+  available?: boolean | number | string;
+  className?: string;
+  variant?: "default" | "card";
+}
+
+/**
+ * The try-on button on a product. It is drawn from the product's own flag, so
+ * it appears with the card; the account's try-on details load behind it.
+ */
+export function TryOnProductEntry({ available, ...props }: TryOnProductEntryProps) {
+  const { isLoggedIn } = useAuth();
+  const eligible = available === true || available === 1 || available === "1";
+  return eligible && isLoggedIn ? <TryOnEntry {...props} /> : null;
+}
+
+function TryOnEntry({ productId, productName, className, variant = "default" }: Omit<TryOnProductEntryProps, "available">) {
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const locale = useLanguage();
   const router = useRouter();
   const info = useTryOnInfo();
-  const products = useTryOnProductIndex(info.data?.is_active !== false && !info.isError);
   // Shared cache with the room, so every card knows whether its product is already added.
   const list = useTryOnList(!!info.data?.is_active);
   const add = useAddToTryOnList();
-  const productName = products.data?.[productId];
-  if (!info.data?.is_active || !productName || products.isError) return null;
   const data = info.data;
+  // Hidden only once the server says the feature is off, or its details cannot be loaded.
+  if (data ? !data.is_active : info.isError) return null;
   // The welcome gift copy only makes sense while welcome coins are switched on.
-  const isFirstVisit = !!data.is_first_use && (data.welcome_coins ?? 0) > 0;
-  const dailyCoins = data.daily_coins ?? 0;
+  const isFirstVisit = !!data?.is_first_use && (data.welcome_coins ?? 0) > 0;
+  const dailyCoins = data?.daily_coins ?? 0;
+  // Pressed before the details arrived: the popup opens as soon as they do.
+  const waiting = open && !data;
   const inRoom = !!list.data?.items.some((item) => item.id === productId);
-  const insufficientBalance = data.coins_per_generation > 0 && data.coins_balance < data.coins_per_generation;
+  const insufficientBalance = !!data && data.coins_per_generation > 0 && data.coins_balance < data.coins_per_generation;
 
   const close = () => setOpen(false);
 
   async function select(goToRoom: boolean) {
+    if (!data) return;
     if (goToRoom && insufficientBalance) {
       if (!isCoinsEnabled()) {
         toast.error("رصيدك غير كافٍ لتجربة جديدة حاليًا.");
@@ -67,11 +89,13 @@ export function TryOnProductEntry({ productId, className, variant = "default" }:
 
   return <>
     <Button type="button" variant="ghost" size="icon" aria-pressed={inRoom} className={cn("group/try-on", variant === "card" ? productImageActionClassName : "relative z-20 size-12 rounded-full bg-white/55 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.3),0_4px_8px_3px_rgba(0,0,0,0.15)] backdrop-blur-sm hover:bg-white/85", className)} aria-label={inRoom ? `${productName} في غرفة التجربة` : `تجربة ${productName} على صورتك`} title={inRoom ? "المنتج في غرفة التجربة" : "جرّب المنتج عليك"} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}>
-      <TryOnIcon name="entry" className={inRoom ? "hidden" : "group-hover/try-on:hidden"} />
-      <TryOnIcon name="entryActive" className={inRoom ? "" : "hidden group-hover/try-on:block"} />
+      {waiting ? <Loader2 className="size-5 animate-spin text-c2-navy-700" /> : <>
+        <TryOnIcon name="entry" className={inRoom ? "hidden" : "group-hover/try-on:hidden"} />
+        <TryOnIcon name="entryActive" className={inRoom ? "" : "hidden group-hover/try-on:block"} />
+      </>}
     </Button>
-    <TryOnRechargeDialog open={rechargeOpen && data.is_active} onOpenChange={setRechargeOpen} />
-    <Dialog open={open && data.is_active} onOpenChange={(next) => { if (add.isPending) return; if (next) setOpen(true); else close(); }}>
+    <TryOnRechargeDialog open={rechargeOpen && !!data} onOpenChange={setRechargeOpen} />
+    <Dialog open={open && !!data} onOpenChange={(next) => { if (add.isPending) return; if (next) setOpen(true); else close(); }}>
       <DialogContent dir="rtl" showCloseButton={false} className="max-h-[90dvh] min-w-0 gap-0 overflow-y-auto overflow-x-hidden rounded-3xl border border-white/15 p-0 shadow-[0_25px_60px_-15px_rgba(10,20,32,0.8),0_0_50px_rgba(60,93,128,0.12)] sm:max-w-218" overlayClassName="backdrop-blur-[13.1px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-linear-to-b from-c2-navy-610/10 to-transparent" />
         <DialogClose disabled={add.isPending} className="absolute end-6 top-5 z-10 grid size-8 place-items-center rounded-full hover:bg-c2-navy-610-a5" aria-label="إغلاق"><TryOnIcon name="close" /></DialogClose>
@@ -80,7 +104,7 @@ export function TryOnProductEntry({ productId, className, variant = "default" }:
             <div className="flex w-full max-w-[430px] flex-col items-center gap-4">
               {isFirstVisit ? <>
                 <div className="flex flex-col items-center gap-1">
-                  <DialogTitle className="max-w-[286px] text-2xl font-medium leading-normal text-c2-navy-920">لديك <bdi className="font-digits font-bold text-c2-navy-600">{data.free_coins_left ?? data.coins_balance} رصيد</bdi> مجاني الآن كهدية ترحيبية بانضمامك <span className="inline-block align-middle"><TryOnIcon name="gift" /></span></DialogTitle>
+                  <DialogTitle className="max-w-[286px] text-2xl font-medium leading-normal text-c2-navy-920">لديك <bdi className="font-digits font-bold text-c2-navy-600">{data?.free_coins_left ?? data?.coins_balance} رصيد</bdi> مجاني الآن كهدية ترحيبية بانضمامك <span className="inline-block align-middle"><TryOnIcon name="gift" /></span></DialogTitle>
                   <DialogDescription className="max-w-95 px-6 pt-1.75 text-sm font-medium leading-[21.94px] text-c2-slate-560">{dailyCoins > 0 ? <><span className="text-c2-navy-700">{dailyCoins === 2 ? "رصيدان مجانيان جديدان" : <><bdi className="font-digits">{dailyCoins}</bdi> رصيد مجاني جديد</>}</span> بانتظارك غدًا، أو احصل على رصيد إضافي الآن</> : "استمتع بتجربة الملابس على صورتك قبل الشراء."}</DialogDescription>
                 </div>
                 <p className="pt-1.75 text-base font-medium leading-[21.94px] text-c2-navy-930">جرّبه عليك الآن، أو أضفه إلى غرفة التجربة لتجرّبه مع منتجات أخرى.</p>

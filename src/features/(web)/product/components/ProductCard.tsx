@@ -41,6 +41,8 @@ export interface ProductCardProps {
     onFavoriteClick?: (id: number | string) => void;
     className?: string;
     type?: "product" | "store" | "service";
+    /** The product's `is_try_on_available` flag from the API. */
+    isTryOnAvailable?: boolean | number | string;
     /** Links "ask for price" to the store chat; when omitted, it opens the product page. */
     storeId?: number | string;
     /**
@@ -91,6 +93,7 @@ const ProductCard = memo(({
     type = "product",
     storeId,
     variant = "default",
+    isTryOnAvailable,
 }: ProductCardProps) => {
     const styles = CARD_VARIANTS[variant] ?? CARD_VARIANTS.default;
     const lang = useLanguage();
@@ -197,7 +200,7 @@ const ProductCard = memo(({
                         -{discountPercent}%
                     </div>
                 )}
-                {type === "product" && <TryOnProductEntry productId={Number(id)} variant="card" className="left-3 top-16" />}
+                {type === "product" && <TryOnProductEntry productId={Number(id)} productName={name} available={isTryOnAvailable} variant="card" className="left-3 top-16" />}
             </div>
 
             <div className={styles.content} dir="rtl">

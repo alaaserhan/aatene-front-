@@ -168,7 +168,7 @@ export default function ProductHero({
           onSelect={setSelectedIndex}
           onOpen={() => setIsPreviewOpen(true)}
           fallbackSrc={PLACEHOLDER_SRC}
-          mediaOverlay={<TryOnProductEntry productId={product.id} className="absolute right-4 top-4" />}
+          mediaOverlay={<TryOnProductEntry productId={product.id} productName={product.name} available={product.is_try_on_available} className="absolute right-4 top-4" />}
         />
         </div>
 

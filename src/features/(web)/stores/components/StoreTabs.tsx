@@ -268,6 +268,7 @@ function OffersGrid({
                         <ProductCard
                             key={p.id}
                             id={p.id}
+                            isTryOnAvailable={p.is_try_on_available}
                             name={p.name}
                             slug={p.slug}
                             cover={p.cover || ""}

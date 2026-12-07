@@ -103,13 +103,14 @@ export interface ProductInPageData {
   slug: string;
   name: string;
   description: string;
+  is_try_on_available?: boolean;
   short_description: string;
   cover: string | null;
   shown: boolean;
   is_favorite: boolean;
   in_compare: boolean;
   ask_for_price?: boolean;
-  /** اختياري لـ ProductCard (زر المحادثة) */
+  /** Optional; used by the ProductCard chat button. */
   store_id?: number;
   price: string;
   price_after_discount: string;
@@ -199,6 +200,7 @@ export interface Product {
   sku: string;
   name: string;
   slug: string;
+  is_try_on_available?: boolean;
   short_description: string;
   description: string;
   cover: string | null;

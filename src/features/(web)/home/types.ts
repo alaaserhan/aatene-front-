@@ -67,12 +67,13 @@ export interface Product {
   slug: string;
   name: string;
   description: string;
+  is_try_on_available?: boolean;
   short_description: string;
   cover: string | null;
   shown: boolean;
   is_favorite: boolean;
   in_compare: boolean;
-  /** اختياري؛ إن وُجد يُستخدم لزر «اطلب السعر» بدون طلب إضافي */
+  /** Optional; when present the "ask for price" button uses it without another request. */
   store_id?: number;
   ask_for_price?: boolean;
   price: string;
