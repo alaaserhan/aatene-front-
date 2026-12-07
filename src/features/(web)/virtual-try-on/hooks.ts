@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useApiQuery } from "@/src/hooks/use-api-query";
+import { useLanguage } from "@/src/hooks/use-language";
 import { useAuth } from "@/src/auth";
 import { tryOnApi } from "./api";
 import { getTryOnError, isTryOnDisabled, hasInsufficientTryOnBalance } from "./errors";
@@ -20,11 +21,11 @@ export const tryOnKeys = {
 };
 
 export function useTryOnInfo() {
-  const { isLoggedIn } = useAuth();
+  const { user } = useAuth();
   return useApiQuery({
-    queryKey: tryOnKeys.info,
+    queryKey: [...tryOnKeys.info, user?.id],
     queryFn: ({ signal }) => tryOnApi.getInfo(signal),
-    enabled: isLoggedIn,
+    enabled: !!user,
     staleTime: 30_000,
     refetchOnWindowFocus: "always",
     refetchInterval: 60_000,
@@ -62,20 +63,39 @@ export function useTryOnProducts(categoryId?: number, page = 1, enabled = true) 
 }
 
 export function useTryOnList(enabled = true) {
+  const { user } = useAuth();
   const query = useApiQuery({
-    queryKey: tryOnKeys.list,
+    queryKey: [...tryOnKeys.list, user?.id],
     queryFn: ({ signal }) => tryOnApi.getList(signal),
-    enabled,
+    enabled: enabled && !!user,
   });
   useTryOnAvailability(query.error);
   return query;
 }
 
 export function useTryOnProductIndex(enabled: boolean) {
+  const { user } = useAuth();
+  const locale = useLanguage();
+  const storageKey = user && `aatene:try-on:eligible:${user.id}:${locale}`;
   const query = useApiQuery({
-    queryKey: [...tryOnKeys.products, "eligibility"],
-    queryFn: ({ signal }) => tryOnApi.getProductIndex(signal),
-    enabled,
+    queryKey: [...tryOnKeys.products, "eligibility", user?.id],
+    queryFn: async ({ signal }) => {
+      const index = await tryOnApi.getProductIndex(signal);
+      try {
+        if (storageKey && !signal.aborted) sessionStorage.setItem(storageKey, JSON.stringify(index));
+      } catch { /* Storage is optional. */ }
+      return index;
+    },
+    initialData: () => {
+      if (!storageKey || typeof window === "undefined") return undefined;
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+        if (cached && typeof cached === "object" && !Array.isArray(cached) && Object.values(cached).every((name) => typeof name === "string")) return cached as Record<number, string>;
+      } catch { /* Fall back to the network. */ }
+      return undefined;
+    },
+    initialDataUpdatedAt: 0,
+    enabled: enabled && !!user,
     staleTime: 300_000,
   });
   useTryOnAvailability(query.error);

@@ -67,6 +67,7 @@ export function TryOnPageClient() {
   const upload = useUploadTryOnPhoto();
   const remove = useRemoveFromTryOnList();
   const generate = useGenerateTryOn();
+  const [historyPage, setHistoryPage] = useState(1);
   const selectedUuid = searchParams.get("generation") || "";
   const { photoRef, columnRef, height } = usePhotoAlignedHeight();
 
@@ -106,7 +107,10 @@ export function TryOnPageClient() {
     generate.mutate(
       { product_ids: selectedIds, description, aspect_ratio: aspectRatio },
       {
-        onSuccess: (data) => { if (data.record) selectGeneration(data.record.uuid); },
+        onSuccess: (data) => {
+          setHistoryPage(1);
+          if (data.record) selectGeneration(data.record.uuid);
+        },
         onError: (error) => { if (hasInsufficientTryOnBalance(error)) setRechargeOpen(true); },
       },
     );
@@ -141,7 +145,7 @@ export function TryOnPageClient() {
             <section ref={columnRef} style={height ? { height } : undefined} className="flex min-h-0 min-w-0 flex-col gap-6" aria-labelledby="try-on-products">
               <div className="hidden md:block"><TryOnCoinsBar info={info} onRecharge={() => setRechargeOpen(true)} /></div>
               <div className="-mb-3 flex items-center justify-between gap-3"><h2 id="try-on-products" className="text-lg font-bold text-c2-navy-925 sm:text-xl">المنتجات المضافة</h2><Button type="button" variant="ghost" className="h-auto p-0 text-sm font-bold text-c2-navy-700 underline underline-offset-4 hover:bg-transparent" onClick={() => setPickerOpen(true)}>إضافة منتجات</Button></div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pe-3 [&::-webkit-scrollbar]:w-[9px] [&::-webkit-scrollbar-thumb]:rounded-[14px] [&::-webkit-scrollbar-thumb]:bg-c2-navy-700 [&::-webkit-scrollbar-track]:rounded-[14px] [&::-webkit-scrollbar-track]:bg-c2-neutral-150">
+              <div className="min-h-0 flex-1 overflow-y-auto pe-3 [&::-webkit-scrollbar]:w-[9px] [&::-webkit-scrollbar-thumb]:rounded-[14px] [&::-webkit-scrollbar-thumb]:bg-c2-navy-700 [&::-webkit-scrollbar-track]:rounded-[14px] [&::-webkit-scrollbar-track]:bg-c2-neutral-150">
                 {list.isLoading ? <div className="grid min-h-60 place-items-center" role="status"><Loader2 className="size-7 animate-spin text-c2-navy-700" /></div> : list.isError ? <div role="alert" className="space-y-3 rounded-xl border p-5"><p className="text-sm">{getTryOnError(list.error, "تعذر تحميل المنتجات المضافة.")}</p><Button onClick={() => void list.refetch()}>إعادة المحاولة</Button></div> : products.length ? <div className="space-y-3">{products.map((product) => <TryOnProductCard key={product.id} product={product} variant="list" checked={!unchecked.has(product.id)} onCheckedChange={toggleProduct} onRemove={(id) => remove.mutate(id, { onSuccess: () => toggleProduct(id, true) })} isRemoving={remove.isPending && remove.variables === product.id} disabled={remove.isPending || generate.isPending} />)}</div> : <div className="flex min-h-90 flex-col items-center justify-center gap-4 rounded-2xl border border-c2-neutral-200 bg-c2-neutral-50 px-5 py-10 text-center"><span className="flex size-22 items-center justify-center rounded-full bg-c2-navy-700-a08"><TryOnIcon name="hanger" /></span><h3 className="text-lg font-bold text-c2-navy-900">لا توجد منتجات للتجربة بعد</h3><p className="max-w-80 text-sm leading-relaxed text-c2-slate-550">أضف الملابس من صفحات المنتجات باستخدام أيقونة التجربة، وستظهر هنا تلقائيًا.</p><Button type="button" className="h-12 bg-c2-navy-700 font-bold text-white" onClick={() => setPickerOpen(true)}>تصفح المنتجات<ArrowLeft className="size-4" /></Button></div>}
               </div>
               <div className="shrink-0 space-y-3">
@@ -153,7 +157,7 @@ export function TryOnPageClient() {
             </section>
           </div>
         </>}
-        <TryOnHistory enabled={isLoggedIn} selectedUuid={selectedUuid} onSelect={selectGeneration} />
+        <TryOnHistory page={historyPage} setPage={setHistoryPage} enabled={isLoggedIn} selectedUuid={selectedUuid} onSelect={selectGeneration} />
         <TryOnRechargeDialog open={active && rechargeOpen} onOpenChange={setRechargeOpen} />
         <PaymentResultDialog payment={payment} onClose={closePayment} />
       </div>

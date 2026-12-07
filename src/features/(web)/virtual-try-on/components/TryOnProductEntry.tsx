@@ -21,12 +21,12 @@ export function TryOnProductEntry({ productId, className, variant = "default" }:
   const locale = useLanguage();
   const router = useRouter();
   const info = useTryOnInfo();
-  const products = useTryOnProductIndex(!!info.data?.is_active);
+  const products = useTryOnProductIndex(info.data?.is_active !== false && !info.isError);
   // Shared cache with the room, so every card knows whether its product is already added.
   const list = useTryOnList(!!info.data?.is_active);
   const add = useAddToTryOnList();
-  const product = products.data?.[productId];
-  if (!info.data?.is_active || !product) return null;
+  const productName = products.data?.[productId];
+  if (!info.data?.is_active || !productName || products.isError) return null;
   const data = info.data;
   // The welcome gift copy only makes sense while welcome coins are switched on.
   const isFirstVisit = !!data.is_first_use && (data.welcome_coins ?? 0) > 0;
@@ -66,7 +66,7 @@ export function TryOnProductEntry({ productId, className, variant = "default" }:
   }
 
   return <>
-    <Button type="button" variant="ghost" size="icon" aria-pressed={inRoom} className={cn("group/try-on", variant === "card" ? productImageActionClassName : "relative z-20 size-12 rounded-full bg-white/55 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.3),0_4px_8px_3px_rgba(0,0,0,0.15)] backdrop-blur-sm hover:bg-white/85", className)} aria-label={inRoom ? `${product.name} في غرفة التجربة` : `تجربة ${product.name} على صورتك`} title={inRoom ? "المنتج في غرفة التجربة" : "جرّب المنتج عليك"} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}>
+    <Button type="button" variant="ghost" size="icon" aria-pressed={inRoom} className={cn("group/try-on", variant === "card" ? productImageActionClassName : "relative z-20 size-12 rounded-full bg-white/55 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.3),0_4px_8px_3px_rgba(0,0,0,0.15)] backdrop-blur-sm hover:bg-white/85", className)} aria-label={inRoom ? `${productName} في غرفة التجربة` : `تجربة ${productName} على صورتك`} title={inRoom ? "المنتج في غرفة التجربة" : "جرّب المنتج عليك"} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}>
       <TryOnIcon name="entry" className={inRoom ? "hidden" : "group-hover/try-on:hidden"} />
       <TryOnIcon name="entryActive" className={inRoom ? "" : "hidden group-hover/try-on:block"} />
     </Button>

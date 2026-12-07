@@ -33,7 +33,7 @@ function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
   const purchaseLockRef = useRef(false);
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!purchaseLockRef.current) onOpenChange(next); }}>
-      <DialogContent dir="rtl" showCloseButton={false} className="max-h-[90dvh] min-w-0 gap-0 overflow-y-auto rounded-3xl border border-white/15 p-0 shadow-[0_25px_60px_-15px_rgba(10,20,32,0.8),0_0_50px_rgba(60,93,128,0.12)] sm:max-w-[1009px] sm:rounded-3xl" overlayClassName="backdrop-blur-[13.1px]">
+      <DialogContent dir="rtl" showCloseButton={false} className="max-h-[92dvh] min-w-0 max-w-[calc(100%_-_3rem)] sm:max-h-[90dvh] gap-0 overflow-y-auto rounded-3xl border border-white/15 p-0 shadow-[0_25px_60px_-15px_rgba(10,20,32,0.8),0_0_50px_rgba(60,93,128,0.12)] sm:max-w-[1009px] sm:rounded-3xl" overlayClassName="backdrop-blur-[13.1px]">
         <RechargeContent purchaseLockRef={purchaseLockRef} />
       </DialogContent>
     </Dialog>
@@ -102,31 +102,36 @@ function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boole
   }
 
   return <>
-    <DialogClose disabled={purchase.isPending} className="absolute end-6 top-5 z-10 grid size-8 place-items-center rounded-full hover:bg-slate-100" aria-label="إغلاق"><TryOnIcon name="close" /></DialogClose>
+    <DialogClose disabled={purchase.isPending} className="absolute end-6 top-10 z-10 sm:top-5 grid size-8 place-items-center rounded-full hover:bg-slate-100" aria-label="إغلاق"><TryOnIcon name="close" /></DialogClose>
     <div className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-3xl bg-linear-to-b from-c2-navy-610/10 to-transparent" />
     <div className="relative grid min-w-0 md:min-h-140 md:grid-cols-[minmax(0,630fr)_minmax(0,377fr)]">
-      <div className="flex min-w-0 flex-col items-center justify-center gap-4 px-5 pb-8 pt-14 text-center sm:px-6 md:pb-14 md:pt-28">
-        <div className="max-w-96 space-y-2">
-          <DialogTitle className="text-xl font-bold leading-[33px] tracking-[-0.6px] text-c2-navy-700 sm:text-2xl">{freeRanOut ? "انتهى الرصيد المجاني لهذا اليوم" : "رصيدك غير كافٍ"}</DialogTitle>
-          <DialogDescription className="text-[13.5px] leading-[21.94px] text-c2-slate-500">{dailyCoins > 0 ? <>{dailyCoins === 2 ? "رصيدان مجانيان جديدان" : <><bdi className="font-digits">{dailyCoins}</bdi> رصيد مجاني جديد</>} بانتظارك غدًا، أو احصل على رصيد إضافي الآن</> : "احصل على رصيد إضافي لمتابعة تجربة الملابس."}</DialogDescription>
+      <div className="flex min-w-0 flex-col items-center justify-center gap-4 px-6 pb-5 pt-4 text-center sm:pb-8 sm:pt-14 md:pb-14 md:pt-28">
+        <div className="max-w-96 space-y-1.5 sm:space-y-2">
+          <DialogTitle className="text-base font-medium leading-6 text-c2-navy-920 sm:text-2xl sm:font-bold sm:leading-[33px] sm:tracking-[-0.6px] sm:text-c2-navy-700">{freeRanOut ? "انتهى الرصيد المجاني لهذا اليوم" : "رصيدك غير كافٍ"}</DialogTitle>
+          <DialogDescription className="text-xs leading-[21.94px] text-c2-slate-560 sm:text-[13.5px] sm:text-c2-slate-500">{dailyCoins > 0 ? <>{dailyCoins === 2 ? "رصيدان مجانيان جديدان" : <><bdi className="font-digits">{dailyCoins}</bdi> رصيد مجاني جديد</>} بانتظارك غدًا، أو احصل على رصيد إضافي الآن</> : "احصل على رصيد إضافي لمتابعة تجربة الملابس."}</DialogDescription>
         </div>
 
         {packagesQuery.isPending ? <div role="status" className="grid min-h-48 w-full place-items-center text-c2-navy-700"><Loader2 className="size-7 animate-spin" /><span className="sr-only">جارٍ تحميل خيارات الشحن</span></div>
           : packagesQuery.isError ? <div role="alert" className="flex min-h-48 flex-col items-center justify-center gap-3"><p className="text-sm text-c2-danger">تعذر تحميل خيارات الشحن.</p><Button variant="outline" onClick={() => void packagesQuery.refetch()}>إعادة المحاولة</Button></div>
             : !packages.length ? <p role="status" className="py-16 text-sm text-c2-slate-500">لا تتوفر خيارات لشحن الرصيد حاليًا. يرجى المحاولة لاحقًا.</p>
-              : <fieldset disabled={busy} className="w-full min-w-0 max-w-[559px] pb-2 pt-12">
+              : <fieldset disabled={busy} className="w-full min-w-0 max-w-[559px] sm:pb-2 sm:pt-12">
                 <legend className="sr-only">اختر رصيد الشحن</legend>
-                <div className={cn("grid grid-cols-2 items-center gap-x-3 gap-y-8", packages.length === 1 ? "grid-cols-1" : packages.length === 3 ? "sm:grid-cols-3" : packages.length > 3 && "lg:grid-cols-4")}>
+                {/* Phones show one row of three, as in Figma, and swipe for the rest. */}
+                <div className={cn("-mx-3 flex snap-x items-center gap-2 overflow-x-auto px-1 pb-2 pt-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-3 sm:gap-y-8 sm:overflow-visible sm:p-0", packages.length < 3 && "justify-center", packages.length === 1 ? "sm:grid-cols-1" : packages.length === 3 ? "sm:grid-cols-3" : packages.length > 3 && "lg:grid-cols-4")}>
                   {packages.map((item) => {
                     const checked = selected?.id === item.id;
-                    return <label key={item.id} className="relative block min-w-0 cursor-pointer">
+                    return <label key={item.id} className={cn("relative block min-w-0 shrink-0 cursor-pointer snap-start sm:basis-auto", packages.length > 3 ? "basis-[30%]" : "basis-[calc((100%_-_1rem)/3)]")}>
                       <input type="radio" name="try-on-coins-package" value={item.id} checked={checked} onChange={() => setSelectedId(item.id)} className="peer sr-only" />
-                      <span className={cn("relative flex h-35 min-w-0 flex-col items-center justify-center rounded-2xl border border-c2-navy-700 bg-white px-3 text-c2-neutral-950 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-c2-navy-700 peer-focus-visible:ring-offset-4 peer-disabled:cursor-default", checked && "h-[157px] -translate-y-9 border-2 bg-c2-blue-150")}>
-                        <span className="absolute start-2.5 top-2.5"><TryOnIcon name={checked ? "packageSelected" : "packageUnselected"} /></span>
+                      <span className={cn("relative flex h-[127px] min-w-0 flex-col items-center justify-center rounded-xl border border-c2-navy-700 bg-white px-1.5 text-c2-neutral-950 sm:h-35 sm:rounded-2xl sm:px-3 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-c2-navy-700 peer-focus-visible:ring-offset-4 peer-disabled:cursor-default", checked && "h-[135px] -translate-y-5 rounded-2xl border-2 bg-c2-blue-150 sm:h-[157px] sm:-translate-y-9")}>
+                        <span className="absolute start-2.5 top-2.5 hidden sm:block"><TryOnIcon name={checked ? "packageSelected" : "packageUnselected"} /></span>
                         {getFeaturedLabel(item) && <span className="absolute inset-x-0 -top-2.5 mx-auto w-fit max-w-full truncate rounded-full border border-white/30 bg-linear-to-r from-c2-navy-700 to-c2-navy-350 px-[11px] py-[3px] text-[10.5px] font-bold leading-[15.75px] text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">{getFeaturedLabel(item)}</span>}
                         {/* shrink-0 keeps the full line box, so Arabic dots are never clipped. */}
-                        <span className="w-full shrink-0 truncate px-4 text-base font-bold leading-6 tracking-[-0.6px]">{getPackageName(item)}</span>
-                        <span className={cn("mt-1 shrink-0 font-digits font-bold tracking-[-0.6px]", checked ? "text-[28px] leading-7 text-c2-navy-700" : "text-2xl leading-6")} dir="ltr">{Number(item.coins_count).toLocaleString("en-US")}</span>
+                        {/* On phones the radio sits beside the name; from sm up it moves to the corner. */}
+                        <span className="flex w-full shrink-0 items-center justify-center gap-1 sm:px-4">
+                          <span className="shrink-0 sm:hidden"><TryOnIcon name={checked ? "packageSelected" : "packageUnselected"} /></span>
+                          <span className="min-w-0 truncate text-sm font-bold leading-6 tracking-[-0.6px] sm:text-base">{getPackageName(item)}</span>
+                        </span>
+                        <span className={cn("mt-1 shrink-0 font-digits font-bold tracking-[-0.6px]", checked ? "text-xl leading-7 text-c2-navy-700 sm:text-[28px]" : "text-lg leading-6 sm:text-2xl")} dir="ltr">{Number(item.coins_count).toLocaleString("en-US")}</span>
                         <span className={cn("mt-1 shrink-0 text-xs font-medium leading-[16.5px]", checked ? "text-c2-navy-700" : "text-c2-slate-650")}>رصيد</span>
                         <span className="mt-2 w-full shrink-0 border-t border-c2-navy-610/20 pt-3 font-digits text-base font-bold leading-[19.5px]" dir="ltr">{formatPackagePrice(item.price, item.currency)}</span>
                       </span>
@@ -141,10 +146,10 @@ function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boole
             <p role="status" className="text-sm leading-relaxed text-c2-navy-700">تم إرسال طلب الشحن. يُحدّث رصيدك بعد تأكيد الدفع.</p>
             <Button className="h-13 w-full bg-c2-navy-700 font-bold text-white" onClick={() => void refreshBalance()} disabled={refreshing}>{refreshing && <Loader2 className="size-4 animate-spin" />}تحديث الرصيد</Button>
           </> : <Button className="h-13 w-full rounded-lg bg-c2-navy-700 text-base font-bold text-white shadow-[0_4px_6px_-4px_rgba(212,168,67,0.25)]" onClick={() => void checkout()} disabled={!selected || busy || packagesQuery.isFetching || packagesQuery.isError}>{purchase.isPending ? <Loader2 className="size-4 animate-spin" /> : <span className="order-last rotate-180"><TryOnIcon name="paymentArrow" /></span>}{purchase.isPending ? "جارٍ فتح الدفع..." : "احصل على الرصيد الآن"}</Button>}
-          <p className="flex items-center justify-center gap-1.5 text-xs text-c2-slate-600"><TryOnIcon name="paymentLock" />الدفع آمن ومشفر بالكامل</p>
+          <p className="hidden items-center justify-center gap-1.5 text-xs text-c2-slate-600 sm:flex"><TryOnIcon name="paymentLock" />الدفع آمن ومشفر بالكامل</p>
         </div>
       </div>
-      <div className="order-first flex items-center justify-center bg-c2-navy-610-a5 py-5 md:order-last md:min-h-140">
+      <div className="order-first flex items-center justify-center pt-20 sm:bg-c2-navy-610-a5 sm:py-5 md:order-last md:min-h-140">
         <div className="relative h-32 w-35 overflow-hidden sm:h-40 sm:w-44 md:h-[281px] md:w-[307px]"><Image src="/virtual-try-on/261d3.png" alt="" width={580} height={317} className="absolute max-w-none" style={{ width: "188.91%", height: "112.89%", left: "-46.89%", top: "-5.78%" }} aria-hidden="true" /></div>
       </div>
     </div>

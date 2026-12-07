@@ -29,8 +29,7 @@ function expirationLabel(generation: TryOnGeneration) {
   return `${days} يومًا`;
 }
 
-export function TryOnHistory({ enabled, selectedUuid, onSelect }: { enabled: boolean; selectedUuid: string; onSelect: (uuid: string) => void }) {
-  const [page, setPage] = useState(1);
+export function TryOnHistory({ page, setPage, enabled, selectedUuid, onSelect }: { page: number; setPage: (page: number) => void; enabled: boolean; selectedUuid: string; onSelect: (uuid: string) => void }) {
   const [toDelete, setToDelete] = useState("");
   const remove = useDeleteTryOnGeneration();
   const track = useRef<HTMLDivElement>(null);
@@ -53,8 +52,8 @@ export function TryOnHistory({ enabled, selectedUuid, onSelect }: { enabled: boo
           <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-c2-navy-40"><TryOnIcon name="results" /></span>
           <div className="min-w-0 space-y-1.5"><h3 className="text-base font-bold text-c2-navy-925 sm:text-lg">لم تبدأ أي تجربة بعد</h3><p className="text-sm leading-relaxed text-c2-slate-550">اختر منتجاتك وأضف صورتك، ثم اضغط «ابدأ التجربة» وستظهر نتائجك هنا.</p></div>
         </div> :
-        <div className="relative rounded-2xl border border-c2-slate-200 bg-white shadow-[0_4px_12px_rgba(16,34,53,0.06)]">
-          <div ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="relative rounded-2xl border border-c2-slate-200 bg-white p-4 shadow-[0_4px_12px_rgba(16,34,53,0.06)]">
+          <div key={history.data.items[0].uuid} ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {history.data.items.map((generation) => {
               const ready = generation.status === "completed" && !!generation.result_url;
               return <article key={generation.uuid} className="relative h-[286px] w-[259px] shrink-0 snap-start overflow-hidden rounded-[10px] bg-c2-slate-25">
@@ -71,7 +70,7 @@ export function TryOnHistory({ enabled, selectedUuid, onSelect }: { enabled: boo
               </article>;
             })}
           </div>
-          {history.data.items.length > 4 && <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
+          {history.data.items.length > 4 && <div className="pointer-events-none absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
             <button type="button" className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-c2-navy-700 text-white hover:bg-c2-navy-900" aria-label="عرض النتائج التالية" onClick={() => track.current?.scrollBy({ left: -271, behavior: "smooth" })}><ChevronLeft className="size-4" /></button>
             <button type="button" className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full border border-c2-slate-200 bg-white text-c2-navy-700 hover:bg-c2-slate-25" aria-label="عرض النتائج السابقة" onClick={() => track.current?.scrollBy({ left: 271, behavior: "smooth" })}><ChevronRight className="size-4" /></button>
           </div>}

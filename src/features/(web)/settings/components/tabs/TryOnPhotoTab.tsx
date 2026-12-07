@@ -84,9 +84,11 @@ export function TryOnPhotoTab() {
       </div>
       {error && <p role="alert" className="text-sm text-c2-danger">{error}</p>}
 
-      <Button type="button" onClick={() => void save()} disabled={!file || upload.isPending} className="h-auto rounded-[70px] border border-c2-navy-450 bg-c2-navy-700 px-16 py-3.5 text-xl font-bold text-white hover:bg-c2-navy-900">
-        {upload.isPending && <Loader2 className="size-4 animate-spin" />}حفظ
-      </Button>
+      <div className="flex justify-end" dir="rtl">
+        <Button type="button" onClick={() => void save()} disabled={!file || upload.isPending} className="h-auto rounded-[70px] border border-c2-navy-450 bg-c2-navy-700 px-16 py-3.5 text-xl font-bold text-white hover:bg-c2-navy-900">
+          {upload.isPending && <Loader2 className="size-4 animate-spin" />}حفظ
+        </Button>
+      </div>
     </div>
   );
 }
