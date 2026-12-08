@@ -53,6 +53,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    google: "q3lMlApZpe4wsRHYWI9_OMwQ2R2aZQOJ3ZNYIIcG8f8",
+  },
 };
 
 const pingAr = localFont({
@@ -77,9 +80,9 @@ const pingAr = localFont({
   display: "swap",
   fallback: ["Tahoma", "Arial", "sans-serif"],
   /**
-   * preload: true يُحقن <link rel="preload"> لكل وزن؛ كروم يُحذّر إن لم يُستخدم كل ملف
-   * في الرسم خلال ثوانٍ بعد load (مثلاً صفحة دردشة تعتمد غالباً على Regular أولاً).
-   * false يزيل التحذير؛ الخطوط ما زالت تُجلب عبر @font-face عند الحاجة (مع display: swap).
+   * preload: true injects <link rel="preload"> for every weight; Chrome warns if a file
+   * isn't painted within seconds of load (e.g. a chat page using mostly Regular at first).
+   * false removes the warning while fonts still load via @font-face on demand (with display: swap).
    */
   preload: false,
   adjustFontFallback: "Arial",
