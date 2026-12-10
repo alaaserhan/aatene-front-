@@ -5,7 +5,8 @@ import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { ChevronLeft, Menu, X, Search } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { TryOnNavEntry } from "@/src/features/(web)/virtual-try-on/components/TryOnNavEntry";
+import { useTryOnInfo } from "@/src/features/(web)/virtual-try-on/hooks";
+import { TryOnIcon } from "@/src/features/(web)/virtual-try-on/components/TryOnIcon";
 import { usePathname } from "next/navigation";
 import { SearchBar } from "./SearchBar";
 import UserMenu from "./UserMenu";
@@ -61,6 +62,9 @@ export default function MobileNav() {
   const { data: statsData } = useMyNotificationStats(!!user);
   const unreadCount = statsData?.unseen || 0;
   const compareCount = useCompareCount(isLoggedIn);
+  // On phones the try-on room sits in the menu with favourites, not in the header.
+  const { data: tryOnInfo } = useTryOnInfo();
+  const tryOnHref = `/${lang}/virtual-try-on`;
   const { settings } = useSettingsStore();
   const mobileLogoUrl = settings?.logo_url
     ? upgradeHttpToHttps(fixMediaUrl(settings.logo_url))
@@ -114,8 +118,6 @@ export default function MobileNav() {
         </Link>
 
         <div className="flex shrink-0 items-center gap-0.5">
-          {isLoggedIn && <TryOnNavEntry />}
-
           <button
             className="p-2 hover:bg-gray-100 rounded-md cursor-pointer text-c2-primary"
             onClick={toggleMobileSearch}
@@ -201,6 +203,25 @@ export default function MobileNav() {
                           <ChevronLeft size={16} className="text-gray-2" />
                         </div>
                       </Link>
+
+                      {tryOnInfo?.is_active && (
+                        <Link
+                          href={tryOnHref}
+                          className={navLinkClass(isActive(tryOnHref))}
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className={`relative ${navIconClass(isActive(tryOnHref))}`}>
+                              <TryOnIcon name="nav" className="size-6" />
+                              <NavIconBadge count={tryOnInfo.list_count} tone="alert" />
+                            </div>
+                            <span className="font-medium">غرفة التجربة</span>
+                          </div>
+                          <div className={navChevronClass(isActive(tryOnHref))}>
+                            <ChevronLeft size={16} className="text-gray-2" />
+                          </div>
+                        </Link>
+                      )}
 
                       <Link
                         href={`/${lang}/compare`}

@@ -22,19 +22,24 @@ function formatPackagePrice(price: string, currency = "USD") {
   return currency.toUpperCase() === "USD" ? `${amount}$` : `${amount} ${currency}`;
 }
 
-type RechargeDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
+type RechargeDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** "browse" opens the same packages from a menu, so it drops the "you ran out" headline. */
+  mode?: "recharge" | "browse";
+};
 
 /** Renders nothing while the coins system is switched off (NEXT_PUBLIC_COINS_ENABLED). */
 export function TryOnRechargeDialog(props: RechargeDialogProps) {
   return isCoinsEnabled() ? <RechargeDialog {...props} /> : null;
 }
 
-function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
+function RechargeDialog({ open, onOpenChange, mode = "recharge" }: RechargeDialogProps) {
   const purchaseLockRef = useRef(false);
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!purchaseLockRef.current) onOpenChange(next); }}>
       <DialogContent dir="rtl" showCloseButton={false} className="max-h-[92dvh] min-w-0 max-w-[calc(100%_-_3rem)] sm:max-h-[90dvh] gap-0 overflow-y-auto rounded-3xl border border-white/15 p-0 shadow-[0_25px_60px_-15px_rgba(10,20,32,0.8),0_0_50px_rgba(60,93,128,0.12)] sm:max-w-[1009px] sm:rounded-3xl" overlayClassName="backdrop-blur-[13.1px]">
-        <RechargeContent purchaseLockRef={purchaseLockRef} />
+        <RechargeContent purchaseLockRef={purchaseLockRef} mode={mode} />
       </DialogContent>
     </Dialog>
   );
@@ -85,7 +90,7 @@ function PackageRow({ count, children }: { count: number; children: ReactNode })
   );
 }
 
-function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boolean> }) {
+function RechargeContent({ purchaseLockRef, mode }: { purchaseLockRef: RefObject<boolean>; mode: "recharge" | "browse" }) {
   const packagesQuery = useGetCoinsPackages();
   const info = useTryOnInfo().data;
   // Figma has two headlines: the free coins ran out, or what is left does not cover one try.
@@ -152,8 +157,8 @@ function RechargeContent({ purchaseLockRef }: { purchaseLockRef: RefObject<boole
     <div className="relative grid min-w-0 md:min-h-140 md:grid-cols-[minmax(0,630fr)_minmax(0,377fr)]">
       <div className="flex min-w-0 flex-col items-center justify-center gap-4 px-6 pb-5 pt-4 text-center sm:pb-8 sm:pt-14 md:pb-14 md:pt-28">
         <div className="max-w-96 space-y-1.5 sm:space-y-2">
-          <DialogTitle className="text-base font-medium leading-6 text-c2-navy-920 sm:text-2xl sm:font-bold sm:leading-[33px] sm:tracking-[-0.6px] sm:text-c2-navy-700">{freeRanOut ? "انتهى الرصيد المجاني لهذا اليوم" : "رصيدك غير كافٍ"}</DialogTitle>
-          <DialogDescription className="text-xs leading-[21.94px] text-c2-slate-560 sm:text-[13.5px] sm:text-c2-slate-500">{dailyCoins > 0 ? <>{dailyCoins === 2 ? "رصيدان مجانيان جديدان" : <><bdi className="font-digits">{dailyCoins}</bdi> رصيد مجاني جديد</>} بانتظارك غدًا، أو احصل على رصيد إضافي الآن</> : "احصل على رصيد إضافي لمتابعة تجربة الملابس."}</DialogDescription>
+          <DialogTitle className="text-base font-medium leading-6 text-c2-navy-920 sm:text-2xl sm:font-bold sm:leading-[33px] sm:tracking-[-0.6px] sm:text-c2-navy-700">{mode === "browse" ? "باقات التلبيس" : freeRanOut ? "انتهى الرصيد المجاني لهذا اليوم" : "رصيدك غير كافٍ"}</DialogTitle>
+          <DialogDescription className="text-xs leading-[21.94px] text-c2-slate-560 sm:text-[13.5px] sm:text-c2-slate-500">{mode === "browse" ? "اختر الباقة المناسبة لك واحصل على رصيد إضافي لتجربة الملابس على صورتك." : dailyCoins > 0 ? <>{dailyCoins === 2 ? "رصيدان مجانيان جديدان" : <><bdi className="font-digits">{dailyCoins}</bdi> رصيد مجاني جديد</>} بانتظارك غدًا، أو احصل على رصيد إضافي الآن</> : "احصل على رصيد إضافي لمتابعة تجربة الملابس."}</DialogDescription>
         </div>
 
         {packagesQuery.isPending ? <div role="status" className="grid min-h-48 w-full place-items-center text-c2-navy-700"><Loader2 className="size-7 animate-spin" /><span className="sr-only">جارٍ تحميل خيارات الشحن</span></div>

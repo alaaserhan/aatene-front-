@@ -53,8 +53,8 @@ const allTabs: TabItem[] = [
     },
     {
         id: "subscription",
-        label: "الاشتراك والفواتير",
-        description: "تفاصيل الاشتراك وسجل الفواتير",
+        label: "الاشتراك",
+        description: "استعرض رصيد التلبيس وتفاصيل الباقات التي اشتريتها.",
         icon: <CircleDollarSign className="w-5 h-5" />,
     },
     {

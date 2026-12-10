@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Loader2, ImageOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, ImageOff, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/src/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/components/ui/dialog";
 import { useLanguage } from "@/src/hooks/use-language";
-import { fixMediaUrl } from "@/src/lib/utils";
+import { cn, fixMediaUrl } from "@/src/lib/utils";
 import { tryOnKeys, useDeleteTryOnGeneration, useTryOnGeneration, useTryOnGenerations } from "../hooks";
 import { ConfirmDeleteModal } from "@/src/components/(dashboard)/ConfirmDeleteModal";
 import { getTryOnError } from "../errors";
@@ -21,6 +21,11 @@ function ResultImage({ generation, sizes = "250px" }: { generation: TryOnGenerat
   if (generation.status === "failed" || !generation.result_url) return <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center"><ImageOff className="size-8 text-c2-danger" /><p className="text-sm font-bold">تعذر إنشاء الصورة</p><p className="text-xs text-c2-slate-550">{generation.error_message || "يرجى المحاولة مجددًا بصورة واضحة."}</p>{generation.coins_refunded && <p className="text-xs text-c2-navy-700">أُعيد الرصيد إلى حسابك.</p>}</div>;
   return <Image src={fixMediaUrl(generation.result_url)} alt="نتيجة تجربة الملابس على صورتك" fill sizes={sizes} className="object-cover" unoptimized />;
 }
+
+const arrowClass = "pointer-events-auto grid size-9 place-items-center rounded-full shadow-[0_2px_8px_rgba(16,34,53,0.18)] transition-colors";
+/** Blue while there is more to scroll that way, white once that end is reached. */
+const arrowLive = "cursor-pointer bg-c2-navy-700 text-white hover:bg-c2-navy-900";
+const arrowIdle = "cursor-default border border-c2-slate-200 bg-white text-c2-navy-700";
 
 function expirationLabel(generation: TryOnGeneration) {
   const created = new Date(generation.created_at.replace(" ", "T")).getTime();
@@ -37,6 +42,30 @@ export function TryOnHistory({ page, setPage, enabled, selectedUuid, onSelect }:
   const detail = useTryOnGeneration(selectedUuid, enabled);
   const locale = useLanguage();
   const queryClient = useQueryClient();
+  // Which ends of the results row are reached; an arrow turns white once there is nothing left on its side.
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const measure = useCallback(() => {
+    const row = track.current;
+    if (!row) return;
+    // In a right-to-left row scrollLeft runs from 0 down to negative values.
+    const offset = Math.abs(row.scrollLeft);
+    setEdges({ start: offset <= 4, end: offset + row.clientWidth >= row.scrollWidth - 4 });
+  }, []);
+  const items = history.data?.items;
+  useEffect(() => {
+    const row = track.current;
+    if (!row) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [items, measure]);
+  // The dialog follows the URL, which updates a beat later: close it at once on the user's click.
+  const [dismissedUuid, setDismissedUuid] = useState("");
+  // Once the URL has caught up, forget the dismissal so the same result can be opened again.
+  if (!selectedUuid && dismissedUuid) setDismissedUuid("");
+  const detailsOpen = !!selectedUuid && selectedUuid !== dismissedUuid;
+  const closeDetails = () => { setDismissedUuid(selectedUuid); onSelect(""); };
   useEffect(() => {
     if (!detail.data || isGenerationInProgress(detail.data.status)) return;
     void queryClient.invalidateQueries({ queryKey: tryOnKeys.generations });
@@ -53,7 +82,7 @@ export function TryOnHistory({ page, setPage, enabled, selectedUuid, onSelect }:
           <div className="min-w-0 space-y-1.5"><h3 className="text-base font-bold text-c2-navy-925 sm:text-lg">لم تبدأ أي تجربة بعد</h3><p className="text-sm leading-relaxed text-c2-slate-550">اختر منتجاتك وأضف صورتك، ثم اضغط «ابدأ التجربة» وستظهر نتائجك هنا.</p></div>
         </div> :
         <div className="relative rounded-2xl border border-c2-slate-200 bg-white p-4 shadow-[0_4px_12px_rgba(16,34,53,0.06)]">
-          <div key={history.data.items[0].uuid} ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div key={history.data.items[0].uuid} ref={track} onScroll={measure} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {history.data.items.map((generation) => {
               const ready = generation.status === "completed" && !!generation.result_url;
               return <article key={generation.uuid} className="relative h-[286px] w-[259px] shrink-0 snap-start overflow-hidden rounded-[10px] bg-c2-slate-25">
@@ -70,9 +99,9 @@ export function TryOnHistory({ page, setPage, enabled, selectedUuid, onSelect }:
               </article>;
             })}
           </div>
-          {history.data.items.length > 4 && <div className="pointer-events-none absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
-            <button type="button" className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full bg-c2-navy-700 text-white hover:bg-c2-navy-900" aria-label="عرض النتائج التالية" onClick={() => track.current?.scrollBy({ left: -271, behavior: "smooth" })}><ChevronLeft className="size-4" /></button>
-            <button type="button" className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full border border-c2-slate-200 bg-white text-c2-navy-700 hover:bg-c2-slate-25" aria-label="عرض النتائج السابقة" onClick={() => track.current?.scrollBy({ left: 271, behavior: "smooth" })}><ChevronRight className="size-4" /></button>
+          {!(edges.start && edges.end) && <div className="pointer-events-none absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
+            <button type="button" disabled={edges.end} className={cn(arrowClass, edges.end ? arrowIdle : arrowLive)} aria-label="عرض النتائج التالية" onClick={() => track.current?.scrollBy({ left: -271, behavior: "smooth" })}><ChevronLeft className="size-4" /></button>
+            <button type="button" disabled={edges.start} className={cn(arrowClass, edges.start ? arrowIdle : arrowLive)} aria-label="عرض النتائج السابقة" onClick={() => track.current?.scrollBy({ left: 271, behavior: "smooth" })}><ChevronRight className="size-4" /></button>
           </div>}
         </div>}
       {!!history.data && history.data.pagination.total_pages > 1 && <div className="flex items-center justify-center gap-4">
@@ -97,9 +126,10 @@ export function TryOnHistory({ page, setPage, enabled, selectedUuid, onSelect }:
         isLoading={remove.isPending}
         autoCloseOnConfirm={false}
       />
-      <Dialog open={!!selectedUuid} onOpenChange={(open) => { if (!open) onSelect(""); }}>
-        <DialogContent dir="rtl" className="max-h-[90dvh] min-w-0 max-w-2xl overflow-y-auto rounded-2xl">
-          <DialogHeader className="pe-5"><DialogTitle>تفاصيل التجربة</DialogTitle><DialogDescription>يمكنك العودة إلى نتائجك خلال 30 يومًا من إنشائها.</DialogDescription></DialogHeader>
+      <Dialog open={detailsOpen} onOpenChange={(open) => { if (!open) closeDetails(); }}>
+        <DialogContent dir="rtl" showCloseButton={false} className="max-h-[90dvh] min-w-0 max-w-2xl overflow-y-auto rounded-2xl">
+          <DialogClose className="absolute end-3 top-3 z-50 grid size-10 cursor-pointer place-items-center rounded-full text-c2-navy-700 hover:bg-c2-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c2-navy-700" aria-label="إغلاق"><X className="size-5" /></DialogClose>
+          <DialogHeader className="pe-10"><DialogTitle>تفاصيل التجربة</DialogTitle><DialogDescription>يمكنك العودة إلى نتائجك خلال 30 يومًا من إنشائها.</DialogDescription></DialogHeader>
           {detail.isLoading ? <Loader2 className="mx-auto my-12 size-8 animate-spin text-c2-navy-700" /> : detail.isError ? <div role="alert"><p>{getTryOnError(detail.error, "تعذر تحميل التجربة.")}</p><Button variant="ghost" onClick={() => void detail.refetch()}>إعادة المحاولة</Button></div> : result && <div className="flex min-w-0 flex-col gap-4">
             <div className="relative mx-auto h-[min(56dvh,480px)] w-full max-w-90 shrink-0 overflow-hidden rounded-xl bg-c2-slate-50"><ResultImage generation={result} sizes="360px" /></div>
             {!!result.products.length && <div className="flex flex-wrap gap-2">{result.products.map((product) => <Link key={product.id} href={`/${locale}/products/${encodeURIComponent(product.slug || String(product.id))}`} className="rounded-lg border border-c2-neutral-200 px-3 py-2 text-sm text-c2-navy-700 hover:bg-c2-slate-50">{product.name}</Link>)}</div>}

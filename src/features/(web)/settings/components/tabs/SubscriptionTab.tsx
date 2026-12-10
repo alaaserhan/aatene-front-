@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
@@ -11,10 +10,11 @@ import { getPackageName } from "@/src/features/(dashboard)/coins/api";
 import { formatPrice } from "@/src/lib/format-price";
 import { useMyPurchases, useMySubscription } from "@/src/features/(dashboard)/coins/hooks";
 import { getTryOnError } from "@/src/features/(web)/virtual-try-on/errors";
+import { TryOnRechargeDialog } from "@/src/features/(web)/virtual-try-on/components/TryOnRechargeDialog";
 
 const PER_PAGE = 10;
 
-/** "2026-01-12 09:20:00" → "12 يناير 2026". */
+/** "2026-01-12 09:20:00" → a long date in the page locale, e.g. "12 January 2026". */
 function formatPurchaseDate(value: string, locale: string) {
   const date = new Date(value.replace(" ", "T"));
   if (!Number.isFinite(date.getTime())) return value;
@@ -33,6 +33,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 export function SubscriptionTab() {
   const locale = useLanguage();
   const [page, setPage] = useState(1);
+  const [packagesOpen, setPackagesOpen] = useState(false);
   const subscription = useMySubscription();
   const purchases = useMyPurchases(page, PER_PAGE);
   const data = subscription.data;
@@ -85,7 +86,7 @@ export function SubscriptionTab() {
             ) : rows.length === 0 ? (
               <div className="space-y-3 py-8 text-center">
                 <p className="text-c2-neutral-550">لم تشترِ أي باقة بعد.</p>
-                <Button asChild className="bg-c2-navy-700 text-white"><Link href={`/${locale}/virtual-try-on`}>الذهاب إلى غرفة التجربة</Link></Button>
+                <Button type="button" className="bg-c2-navy-700 text-white hover:bg-c2-navy-900" onClick={() => setPackagesOpen(true)}>استعرض الباقات</Button>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -110,6 +111,7 @@ export function SubscriptionTab() {
           </div>
         </section>
       </>}
+      <TryOnRechargeDialog open={packagesOpen} onOpenChange={setPackagesOpen} mode="browse" />
     </div>
   );
 }

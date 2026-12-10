@@ -10,7 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { useLanguage } from "@/src/hooks/use-language";
 import { useAuth } from "@/src/auth";
 import { cn } from "@/src/lib/utils";
-import { useAddToTryOnList, useTryOnInfo, useTryOnList } from "../hooks";
+import { useAddToTryOnList, useIsInTryOnRoom, useRemoveFromTryOnList, useTryOnInfo } from "../hooks";
 import { TryOnIcon } from "./TryOnIcon";
 import { productImageActionClassName } from "../../product/components/productImageAction";
 import { TryOnRechargeDialog } from "./TryOnRechargeDialog";
@@ -28,6 +28,8 @@ interface TryOnProductEntryProps {
 /**
  * The try-on button on a product. It is drawn from the product's own flag, so
  * it appears with the card; the account's try-on details load behind it.
+ * Like the favourite button it is a toggle: one press adds the product to the
+ * try-on room, the next removes it. Only a first-time user gets the welcome popup.
  */
 export function TryOnProductEntry({ available, ...props }: TryOnProductEntryProps) {
   const { isLoggedIn } = useAuth();
@@ -38,24 +40,60 @@ export function TryOnProductEntry({ available, ...props }: TryOnProductEntryProp
 function TryOnEntry({ productId, productName, className, variant = "default" }: Omit<TryOnProductEntryProps, "available">) {
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
+  // Pressed before the account's details arrived: the press waits for them, then goes through.
+  const [queued, setQueued] = useState(false);
   const locale = useLanguage();
   const router = useRouter();
   const info = useTryOnInfo();
-  // Shared cache with the room, so every card knows whether its product is already added.
-  const list = useTryOnList(!!info.data?.is_active);
-  const add = useAddToTryOnList();
   const data = info.data;
-  // Hidden only once the server says the feature is off, or its details cannot be loaded.
-  if (data ? !data.is_active : info.isError) return null;
+  // Shared cache with the room. It loads alongside the details and is only skipped once the feature is known to be off.
+  const { list, inRoom } = useIsInTryOnRoom(productId, data?.is_active !== false && !info.isError);
+  const add = useAddToTryOnList();
+  const remove = useRemoveFromTryOnList();
+  const busy = add.isPending || remove.isPending;
   // The welcome gift copy only makes sense while welcome coins are switched on.
   const isFirstVisit = !!data?.is_first_use && (data.welcome_coins ?? 0) > 0;
   const dailyCoins = data?.daily_coins ?? 0;
-  // Pressed before the details arrived: the popup opens as soon as they do.
-  const waiting = open && !data;
-  const inRoom = !!list.data?.items.some((item) => item.id === productId);
+  // Show the state being switched to while the request runs, like the favourite button.
+  const shownInRoom = add.isPending ? true : remove.isPending ? false : inRoom;
   const insufficientBalance = !!data && data.coins_per_generation > 0 && data.coins_balance < data.coins_per_generation;
 
+  // Hidden only once the server says the feature is off, or its details cannot be loaded.
+  if (data ? !data.is_active : info.isError) return null;
+
   const close = () => setOpen(false);
+
+  function hasRoomFor(details: NonNullable<typeof data>, room: NonNullable<typeof list.data>) {
+    if (room.pagination.total < details.max_items) return true;
+    toast.error(`يمكن إضافة ${details.max_items} منتجات كحد أقصى. أزل منتجًا من غرفة التجربة أولًا.`);
+    return false;
+  }
+
+  async function toggle() {
+    if (busy || queued) return;
+    let details = data;
+    let room = list.isFetching ? undefined : list.data;
+    if (!details || !room) {
+      setQueued(true);
+      try {
+        const [freshInfo, freshList] = await Promise.all([details ? null : info.refetch(), list.refetch()]);
+        details = details ?? freshInfo?.data;
+        room = freshList.data;
+      } finally {
+        setQueued(false);
+      }
+      if (!details?.is_active || !room) return;
+    }
+    if (room.items.some((item) => item.id === productId)) {
+      remove.mutate(productId);
+      return;
+    }
+    if (details.is_first_use && (details.welcome_coins ?? 0) > 0) {
+      setOpen(true);
+      return;
+    }
+    if (hasRoomFor(details, room)) add.mutate(productId);
+  }
 
   async function select(goToRoom: boolean) {
     if (!data) return;
@@ -70,14 +108,7 @@ function TryOnEntry({ productId, productName, className, variant = "default" }: 
     }
     if (!list.data || list.isFetching || list.isError) return;
     const included = list.data.items.some((item) => item.id === productId);
-    if (included && !goToRoom) {
-      toast.info("هذا المنتج موجود بالفعل في غرفة التجربة.");
-      return;
-    }
-    if (!included && list.data.pagination.total >= data.max_items) {
-      toast.error(`يمكن إضافة ${data.max_items} منتجات كحد أقصى. أزل منتجًا من غرفة التجربة أولًا.`);
-      return;
-    }
+    if (!included && !hasRoomFor(data, list.data)) return;
     try {
       if (!included) await add.mutateAsync(productId);
       close();
@@ -88,10 +119,11 @@ function TryOnEntry({ productId, productName, className, variant = "default" }: 
   }
 
   return <>
-    <Button type="button" variant="ghost" size="icon" aria-pressed={inRoom} className={cn("group/try-on", variant === "card" ? productImageActionClassName : "relative z-20 size-12 rounded-full bg-white/55 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.3),0_4px_8px_3px_rgba(0,0,0,0.15)] backdrop-blur-sm hover:bg-white/85", className)} aria-label={inRoom ? `${productName} في غرفة التجربة` : `تجربة ${productName} على صورتك`} title={inRoom ? "المنتج في غرفة التجربة" : "جرّب المنتج عليك"} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}>
-      {waiting ? <Loader2 className="size-5 animate-spin text-c2-navy-700" /> : <>
-        <TryOnIcon name="entry" className={inRoom ? "hidden" : "group-hover/try-on:hidden"} />
-        <TryOnIcon name="entryActive" className={inRoom ? "" : "hidden group-hover/try-on:block"} />
+    <Button type="button" variant="ghost" size="icon" aria-pressed={shownInRoom} className={cn("group/try-on", variant === "card" ? productImageActionClassName : "relative z-20 size-10 rounded-full bg-white/55 p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.3),0_4px_8px_3px_rgba(0,0,0,0.15)] backdrop-blur-sm hover:bg-white/85 sm:size-12 sm:p-3", className)} aria-label={shownInRoom ? `إزالة ${productName} من غرفة التجربة` : `إضافة ${productName} إلى غرفة التجربة`} title={shownInRoom ? "إزالة من غرفة التجربة" : "إضافة إلى غرفة التجربة"} onClick={(event) => { event.preventDefault(); event.stopPropagation(); void toggle(); }}>
+      {queued ? <Loader2 className="size-5 animate-spin text-c2-navy-700" /> : <>
+        {/* Phones get the heart's glyph size; the full 24px glyph crowded the small cards. */}
+        <TryOnIcon name="entry" className={cn("size-5 sm:size-6", shownInRoom ? "hidden" : "group-hover/try-on:hidden")} />
+        <TryOnIcon name="entryActive" className={cn("size-5 sm:size-6", shownInRoom ? "" : "hidden group-hover/try-on:block")} />
       </>}
     </Button>
     <TryOnRechargeDialog open={rechargeOpen && !!data} onOpenChange={setRechargeOpen} />

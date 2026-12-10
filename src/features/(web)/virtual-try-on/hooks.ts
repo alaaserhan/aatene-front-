@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useApiQuery } from "@/src/hooks/use-api-query";
@@ -61,6 +61,9 @@ export function useTryOnProducts(categoryId?: number, page = 1, enabled = true) 
   return query;
 }
 
+const roomSnapshotKey = (userId: number | string) => `aatene:try-on-room:${userId}`;
+const noopSubscribe = () => () => {};
+
 export function useTryOnList(enabled = true) {
   const { user } = useAuth();
   const query = useApiQuery({
@@ -69,7 +72,39 @@ export function useTryOnList(enabled = true) {
     enabled: enabled && !!user,
   });
   useTryOnAvailability(query.error);
+  // Remember which products are in the room, so a reload draws every button in its
+  // final state at once instead of "not added" first and "added" a moment later.
+  const items = query.data?.items;
+  useEffect(() => {
+    if (!items || !user?.id) return;
+    try {
+      localStorage.setItem(roomSnapshotKey(user.id), items.map((item) => item.id).join(","));
+    } catch {
+      // Storage can be full or blocked; the list still loads from the API.
+    }
+  }, [items, user?.id]);
   return query;
+}
+
+/** Whether a product is in the room: the live list once loaded, the last known one until then. */
+export function useIsInTryOnRoom(productId: number, enabled = true) {
+  const { user } = useAuth();
+  const list = useTryOnList(enabled);
+  const snapshot = useSyncExternalStore(
+    noopSubscribe,
+    () => {
+      try {
+        return user?.id ? localStorage.getItem(roomSnapshotKey(user.id)) ?? "" : "";
+      } catch {
+        return "";
+      }
+    },
+    () => "",
+  );
+  const inRoom = list.data
+    ? list.data.items.some((item) => item.id === productId)
+    : snapshot.split(",").includes(String(productId));
+  return { list, inRoom };
 }
 
 function useMutationError(fallback: string) {
@@ -101,8 +136,8 @@ function useTryOnListMutation(action: "add" | "remove") {
   return useMutation({
     mutationKey: [...tryOnKeys.list, action],
     mutationFn: action === "add" ? tryOnApi.addToList : tryOnApi.removeFromList,
-    onSuccess: async (data) => {
-      toast.success(data.message);
+    onSuccess: async () => {
+      toast.success(action === "add" ? "تمت إضافة المنتج إلى غرفة التجربة" : "تمت إزالة المنتج من غرفة التجربة");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tryOnKeys.list }),
         queryClient.invalidateQueries({ queryKey: tryOnKeys.products }),
