@@ -8,11 +8,14 @@ import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/auth";
 import { useLanguage } from "@/src/hooks/use-language";
 import { isCoinsEnabled } from "@/src/config/features";
-import { getTryOnError, hasInsufficientTryOnBalance, isTryOnDisabled } from "../errors";
+import { getTryOnError, hasInsufficientTryOnBalance, hasRejectedTryOnImage, isTryOnDisabled } from "../errors";
 import { useTryOnInfo, useUploadTryOnPhoto, useTryOnList, useRemoveFromTryOnList, useGenerateTryOn } from "../hooks";
-import type { TryOnAspectRatio } from "../types";
+import type { TryOnAspectRatio, TryOnProduct } from "../types";
 import { UploadPhotoCard } from "./UploadPhotoCard";
 import { TryOnProductCard } from "./TryOnProductCard";
+import { TryOnImagePicker } from "./TryOnImagePicker";
+import { useTryOnImageChoices } from "../image-choice";
+import { useTryOnSelectionChoices } from "../selection-choice";
 import { TryOnCoinsBar } from "./TryOnCoinsBar";
 import { TryOnProductPicker } from "./TryOnProductPicker";
 import { TryOnHistory } from "./TryOnHistory";
@@ -52,9 +55,11 @@ function usePhotoAlignedHeight() {
 
 export function TryOnPageClient() {
   const [rechargeOpen, setRechargeOpen] = useState(false);
-  const [unchecked, setUnchecked] = useState<Set<number>>(() => new Set());
+  const { unchecked, setSelected: toggleProduct, prune: pruneUnchecked } = useTryOnSelectionChoices();
   const [description, setDescription] = useState("");
   const [aspectRatio, setAspectRatio] = useState<TryOnAspectRatio>("1:1");
+  const [imagePickerFor, setImagePickerFor] = useState<TryOnProduct | null>(null);
+  const { choices, setImage } = useTryOnImageChoices();
   const locale = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -85,33 +90,41 @@ export function TryOnPageClient() {
   const selectGeneration = (uuid: string) => replaceParams((params) => { if (uuid) params.set("generation", uuid); else params.delete("generation"); });
   const closePayment = () => replaceParams((params) => PAYMENT_PARAMS.forEach((key) => params.delete(key)));
 
+  useEffect(() => {
+    if (!list.isSuccess || list.isFetching || !list.data) return;
+    // Only prune once the full room list is loaded (never while paginated/truncated).
+    if (list.data.pagination.total > list.data.items.length) return;
+    pruneUnchecked(new Set(list.data.items.map((item) => item.id)));
+  }, [list.isSuccess, list.isFetching, list.data, pruneUnchecked]);
+
   if (infoQuery.isLoading || (isLoggedIn && !info && !infoQuery.isError)) return <div className="grid min-h-96 place-items-center" role="status"><Loader2 className="size-9 animate-spin text-c2-navy-700" /><span className="sr-only">جارٍ تحميل غرفة التجربة</span></div>;
 
   const disabled = !info?.is_active || isTryOnDisabled(infoQuery.error);
   const products = list.data?.items ?? [];
   const count = list.data?.pagination.total ?? info?.list_count ?? 0;
-  const selectedIds = products.filter((product) => !unchecked.has(product.id)).map((product) => product.id);
+  const selectedIds = products.filter((product) => !unchecked[product.id]).map((product) => product.id);
   const hasPhoto = !!info?.try_on_image_url;
   const hasActivePackage = !!info?.active_package;
   const canGenerate = active && hasPhoto && selectedIds.length > 0 && count <= info.max_items && !list.isFetching && !list.isError && !remove.isPending && !upload.isPending && !generate.isPending && (info.coins_per_generation === 0 || info.coins_balance >= info.coins_per_generation);
 
-  function toggleProduct(id: number, checked: boolean) {
-    setUnchecked((previous) => {
-      const next = new Set(previous);
-      if (checked) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
   function startTryOn() {
+    // The plain id list is enough unless some product has another image picked.
+    const hasPickedImage = selectedIds.some((id) => choices[id]);
+    const items = hasPickedImage
+      ? { products: selectedIds.map((id) => ({ product_id: id, ...(choices[id] ? { image: choices[id] } : {}) })) }
+      : { product_ids: selectedIds };
     generate.mutate(
-      { product_ids: selectedIds, description, aspect_ratio: aspectRatio },
+      { ...items, description, aspect_ratio: aspectRatio },
       {
         onSuccess: (data) => {
           setHistoryPage(1);
           if (data.record) selectGeneration(data.record.uuid);
         },
-        onError: (error) => { if (hasInsufficientTryOnBalance(error)) setRechargeOpen(true); },
+        onError: (error) => {
+          if (hasInsufficientTryOnBalance(error)) setRechargeOpen(true);
+          // A picked image the product no longer has would fail every time.
+          if (hasPickedImage && hasRejectedTryOnImage(error)) selectedIds.forEach((id) => setImage(id, null));
+        },
       },
     );
   }
@@ -146,7 +159,7 @@ export function TryOnPageClient() {
               <div className="hidden md:block"><TryOnCoinsBar info={info} onRecharge={() => setRechargeOpen(true)} /></div>
               <div className="-mb-3 flex items-center justify-between gap-3"><h2 id="try-on-products" className="text-lg font-bold text-c2-navy-925 sm:text-xl">المنتجات المضافة</h2><Button type="button" variant="ghost" className="h-auto p-0 text-sm font-bold text-c2-navy-700 underline underline-offset-4 hover:bg-transparent" onClick={() => setPickerOpen(true)}>إضافة منتجات</Button></div>
               <div className="min-h-0 flex-1 overflow-y-auto pe-3 [&::-webkit-scrollbar]:w-[9px] [&::-webkit-scrollbar-thumb]:rounded-[14px] [&::-webkit-scrollbar-thumb]:bg-c2-navy-700 [&::-webkit-scrollbar-track]:rounded-[14px] [&::-webkit-scrollbar-track]:bg-c2-neutral-150">
-                {list.isLoading ? <div className="grid min-h-60 place-items-center" role="status"><Loader2 className="size-7 animate-spin text-c2-navy-700" /></div> : list.isError ? <div role="alert" className="space-y-3 rounded-xl border p-5"><p className="text-sm">{getTryOnError(list.error, "تعذر تحميل المنتجات المضافة.")}</p><Button onClick={() => void list.refetch()}>إعادة المحاولة</Button></div> : products.length ? <div className="space-y-3">{products.map((product) => <TryOnProductCard key={product.id} product={product} variant="list" checked={!unchecked.has(product.id)} onCheckedChange={toggleProduct} onRemove={(id) => remove.mutate(id, { onSuccess: () => toggleProduct(id, true) })} isRemoving={remove.isPending && remove.variables === product.id} disabled={remove.isPending || generate.isPending} />)}</div> : <div className="flex min-h-90 flex-col items-center justify-center gap-4 rounded-2xl border border-c2-neutral-200 bg-c2-neutral-50 px-5 py-10 text-center"><span className="flex size-22 items-center justify-center rounded-full bg-c2-navy-700-a08"><TryOnIcon name="hanger" /></span><h3 className="text-lg font-bold text-c2-navy-900">لا توجد منتجات للتجربة بعد</h3><p className="max-w-80 text-sm leading-relaxed text-c2-slate-550">أضف الملابس من صفحات المنتجات باستخدام أيقونة التجربة، وستظهر هنا تلقائيًا.</p><Button type="button" className="h-12 bg-c2-navy-700 font-bold text-white" onClick={() => setPickerOpen(true)}>تصفح المنتجات<ArrowLeft className="size-4" /></Button></div>}
+                {list.isLoading ? <div className="grid min-h-60 place-items-center" role="status"><Loader2 className="size-7 animate-spin text-c2-navy-700" /></div> : list.isError ? <div role="alert" className="space-y-3 rounded-xl border p-5"><p className="text-sm">{getTryOnError(list.error, "تعذر تحميل المنتجات المضافة.")}</p><Button onClick={() => void list.refetch()}>إعادة المحاولة</Button></div> : products.length ? <div className="space-y-3">{products.map((product) => <TryOnProductCard key={product.id} product={product} variant="list" checked={!unchecked[product.id]} onCheckedChange={toggleProduct} image={choices[product.id]} onChangeImage={setImagePickerFor} onRemove={(id) => remove.mutate(id, { onSuccess: () => { toggleProduct(id, true); setImage(id, null); } })} isRemoving={remove.isPending && remove.variables === product.id} disabled={remove.isPending || generate.isPending} />)}</div> : <div className="flex min-h-90 flex-col items-center justify-center gap-4 rounded-2xl border border-c2-neutral-200 bg-c2-neutral-50 px-5 py-10 text-center"><span className="flex size-22 items-center justify-center rounded-full bg-c2-navy-700-a08"><TryOnIcon name="hanger" /></span><h3 className="text-lg font-bold text-c2-navy-900">لا توجد منتجات للتجربة بعد</h3><p className="max-w-80 text-sm leading-relaxed text-c2-slate-550">أضف الملابس من صفحات المنتجات باستخدام أيقونة التجربة، وستظهر هنا تلقائيًا.</p><Button type="button" className="h-12 bg-c2-navy-700 font-bold text-white" onClick={() => setPickerOpen(true)}>تصفح المنتجات<ArrowLeft className="size-4" /></Button></div>}
               </div>
               <div className="shrink-0 space-y-3">
                 {count > info.max_items && <p role="alert" className="text-sm text-c2-danger">تجاوزت الحد الأقصى. أزل بعض المنتجات لتبقى <bdi className="font-digits">{info.max_items}</bdi> قطع أو أقل.</p>}
@@ -158,6 +171,7 @@ export function TryOnPageClient() {
           </div>
         </>}
         <TryOnHistory page={historyPage} setPage={setHistoryPage} enabled={isLoggedIn} selectedUuid={selectedUuid} onSelect={selectGeneration} />
+        <TryOnImagePicker product={imagePickerFor} selected={imagePickerFor ? choices[imagePickerFor.id] : undefined} onSelect={setImage} onClose={() => setImagePickerFor(null)} />
         <TryOnRechargeDialog open={active && rechargeOpen} onOpenChange={setRechargeOpen} />
         <PaymentResultDialog payment={payment} onClose={closePayment} />
       </div>

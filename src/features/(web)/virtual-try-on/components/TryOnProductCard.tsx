@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Loader2, Plus } from "lucide-react";
+import { Check, Images, Loader2, Plus } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { cn } from "@/src/lib/utils";
@@ -23,9 +23,12 @@ interface TryOnProductCardProps {
   isRemoving?: boolean;
   disabled?: boolean;
   variant?: "picker" | "list";
+  /** List mode: the image picked for the try-on, when it is not the main one. */
+  image?: string;
+  onChangeImage?: (product: TryOnProduct) => void;
 }
 
-export function TryOnProductCard({ product, onAdd, onRemove, checked = true, onCheckedChange, isAdding, isRemoving, disabled, variant = "picker" }: TryOnProductCardProps) {
+export function TryOnProductCard({ product, onAdd, onRemove, checked = true, onCheckedChange, isAdding, isRemoving, disabled, variant = "picker", image, onChangeImage }: TryOnProductCardProps) {
   const locale = useLanguage();
   const selected = !!product.in_try_on_list || variant === "list";
   const busy = isAdding || isRemoving;
@@ -39,9 +42,12 @@ export function TryOnProductCard({ product, onAdd, onRemove, checked = true, onC
     return (
       <article className={cn("flex min-w-0 items-center gap-3 rounded-xl border bg-white p-3 transition-colors", checked ? "border-c2-navy-700" : "border-c2-slate-200")}>
         <Checkbox checked={checked} disabled={busy || disabled} onCheckedChange={(value) => onCheckedChange?.(product.id, value === true)} aria-label={`تضمين ${product.name} في التجربة`} className="size-6.5 shrink-0 rounded-sm border-[1.5px] border-c2-navy-700 shadow-none data-[state=checked]:bg-c2-navy-700 data-[state=checked]:text-white" />
-        <Link href={productHref} className="relative h-21.5 w-19.5 shrink-0 overflow-hidden rounded-lg bg-c2-slate-50">
-          <TryOnMedia src={product.cover} alt={product.name} sizes="78px" />
-        </Link>
+        <div className="relative h-21.5 w-19.5 shrink-0 overflow-hidden rounded-lg bg-c2-slate-50">
+          <Link href={productHref} className="absolute inset-0">
+            <TryOnMedia src={image ?? product.cover} alt={product.name} sizes="78px" />
+          </Link>
+          {onChangeImage && <button type="button" disabled={busy || disabled} onClick={() => onChangeImage(product)} aria-label={`تغيير صورة ${product.name} في التجربة`} className="absolute inset-x-1 bottom-1 flex h-6 cursor-pointer items-center justify-center gap-1 rounded-md bg-white/90 text-xs font-bold text-c2-navy-700 shadow-sm hover:bg-white"><Images aria-hidden="true" className="size-3.5" />تغيير</button>}
+        </div>
         <div className="min-w-0 flex-1 space-y-1">
           <Link href={productHref} className="line-clamp-2 text-base font-bold text-c2-navy-925 hover:underline">{product.name}</Link>
           {askForPrice

@@ -7,6 +7,7 @@ import { useApiQuery } from "@/src/hooks/use-api-query";
 import { useAuth } from "@/src/auth";
 import { tryOnApi } from "./api";
 import { getTryOnError, isTryOnDisabled, hasInsufficientTryOnBalance } from "./errors";
+import { clearUncheckedTryOnProduct } from "./selection-choice";
 import { isGenerationInProgress, type TryOnGenerationStatus, type TryOnInfo } from "./types";
 
 export const tryOnKeys = {
@@ -131,12 +132,15 @@ export function useUploadTryOnPhoto() {
 }
 
 function useTryOnListMutation(action: "add" | "remove") {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const onError = useMutationError("تعذر تحديث قائمة التجربة.");
   return useMutation({
     mutationKey: [...tryOnKeys.list, action],
     mutationFn: action === "add" ? tryOnApi.addToList : tryOnApi.removeFromList,
-    onSuccess: async () => {
+    onSuccess: async (_data, productId) => {
+      // Reset any saved exclusion so newly added or re-added products always start checked.
+      clearUncheckedTryOnProduct(user?.id, productId);
       toast.success(action === "add" ? "تمت إضافة المنتج إلى غرفة التجربة" : "تمت إزالة المنتج من غرفة التجربة");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tryOnKeys.list }),

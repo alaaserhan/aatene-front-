@@ -14,6 +14,8 @@ export type TryOnAspectRatio = (typeof TRY_ON_ASPECT_RATIOS)[number];
 export interface TryOnGenerateOptions {
   /** The ticked products; omitted means the whole list. */
   product_ids?: number[];
+  /** Same, with the image to try on for each; a missing image means the main one. */
+  products?: { product_id: number; image?: string }[];
   description?: string;
   aspect_ratio?: TryOnAspectRatio;
 }
@@ -77,6 +79,8 @@ export interface TryOnGeneration {
     name: string;
     slug: string;
     cover: string | null;
+    /** The picture that was tried on: the customer's pick, or the cover. */
+    image?: string | null;
   }>;
   created_at: string;
   completed_at: string | null;

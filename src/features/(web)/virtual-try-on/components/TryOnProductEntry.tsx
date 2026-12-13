@@ -12,6 +12,7 @@ import { useAuth } from "@/src/auth";
 import { cn } from "@/src/lib/utils";
 import { useAddToTryOnList, useIsInTryOnRoom, useRemoveFromTryOnList, useTryOnInfo } from "../hooks";
 import { TryOnIcon } from "./TryOnIcon";
+import { useTryOnImageChoices } from "../image-choice";
 import { productImageActionClassName } from "../../product/components/productImageAction";
 import { TryOnRechargeDialog } from "./TryOnRechargeDialog";
 import { isCoinsEnabled } from "@/src/config/features";
@@ -23,6 +24,8 @@ interface TryOnProductEntryProps {
   available?: boolean | number | string;
   className?: string;
   variant?: "default" | "card";
+  /** The image of what is picked on the product page; it becomes the one tried on. */
+  preferredImage?: string | null;
 }
 
 /**
@@ -37,7 +40,7 @@ export function TryOnProductEntry({ available, ...props }: TryOnProductEntryProp
   return eligible && isLoggedIn ? <TryOnEntry {...props} /> : null;
 }
 
-function TryOnEntry({ productId, productName, className, variant = "default" }: Omit<TryOnProductEntryProps, "available">) {
+function TryOnEntry({ productId, productName, className, variant = "default", preferredImage }: Omit<TryOnProductEntryProps, "available">) {
   const [open, setOpen] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   // Pressed before the account's details arrived: the press waits for them, then goes through.
@@ -49,6 +52,7 @@ function TryOnEntry({ productId, productName, className, variant = "default" }: 
   // Shared cache with the room. It loads alongside the details and is only skipped once the feature is known to be off.
   const { list, inRoom } = useIsInTryOnRoom(productId, data?.is_active !== false && !info.isError);
   const add = useAddToTryOnList();
+  const { setImage } = useTryOnImageChoices();
   const remove = useRemoveFromTryOnList();
   const busy = add.isPending || remove.isPending;
   // The welcome gift copy only makes sense while welcome coins are switched on.
@@ -92,7 +96,9 @@ function TryOnEntry({ productId, productName, className, variant = "default" }: 
       setOpen(true);
       return;
     }
-    if (hasRoomFor(details, room)) add.mutate(productId);
+    if (!hasRoomFor(details, room)) return;
+    setImage(productId, preferredImage ?? null);
+    add.mutate(productId);
   }
 
   async function select(goToRoom: boolean) {
@@ -110,6 +116,7 @@ function TryOnEntry({ productId, productName, className, variant = "default" }: 
     const included = list.data.items.some((item) => item.id === productId);
     if (!included && !hasRoomFor(data, list.data)) return;
     try {
+      if (!included || preferredImage) setImage(productId, preferredImage ?? null);
       if (!included) await add.mutateAsync(productId);
       close();
       if (goToRoom) router.push(`/${locale}/virtual-try-on`);

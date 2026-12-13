@@ -49,7 +49,7 @@ export const tryOnApi = {
   },
   async generate(options: TryOnGenerateOptions = {}): Promise<ApiResponse<TryOnGeneration>> {
     const description = options.description?.trim();
-    const body = { ...(options.product_ids?.length ? { product_ids: options.product_ids } : {}), ...(description ? { description } : {}), ...(options.aspect_ratio ? { aspect_ratio: options.aspect_ratio } : {}) };
+    const body = { ...(options.products?.length ? { products: options.products } : options.product_ids?.length ? { product_ids: options.product_ids } : {}), ...(description ? { description } : {}), ...(options.aspect_ratio ? { aspect_ratio: options.aspect_ratio } : {}) };
     const { data } = await axiosInstance.post<ApiResponse<TryOnGeneration>>(`${BASE_PATH}/generate`, Object.keys(body).length ? body : undefined, { silent: true });
     requireSuccess(data);
     if (!data.record?.uuid) throw new Error("لم يُرجع الخادم معرّف التجربة. يرجى مراجعة سجل النتائج قبل إعادة المحاولة.");

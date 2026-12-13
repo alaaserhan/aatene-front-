@@ -25,7 +25,7 @@ type Product = SubscriberTryOn["products"][number];
 function ProductThumb({ product, size = 32 }: { product: Product; size?: number }) {
   return (
     <span className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-c2-slate-25" style={{ width: size, height: size }}>
-      <TryOnMedia src={product.cover} alt="" sizes={`${size}px`} />
+      <TryOnMedia src={product.image || product.cover} alt="" sizes={`${size}px`} />
     </span>
   );
 }
