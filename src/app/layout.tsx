@@ -112,6 +112,19 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://connect.facebook.net" />
       </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
+        <Script
+          id="gtm-external"
+          strategy="afterInteractive"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-MMFGHD7W"
+        />
+        <Script id="gtm-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
+
         <Suspense fallback={null}>
           <MetaPixel />
           <GoogleAnalytics />
