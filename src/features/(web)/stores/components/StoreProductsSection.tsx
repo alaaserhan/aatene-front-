@@ -156,6 +156,7 @@ export default function StoreProductsSection({ storeId, storeType, sections }: S
                                         <ProductCard
                                             key={item.id}
                                             id={item.id}
+                                            isTryOnAvailable={item.is_try_on_available}
                                             name={item.name}
                                             slug={item.slug}
                                             cover={item.cover || "/placeholder.png"}

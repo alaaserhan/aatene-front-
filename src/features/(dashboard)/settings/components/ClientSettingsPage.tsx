@@ -17,6 +17,7 @@ import { PrivacyPolicySection } from "./PrivacyPolicySection";
 import { SocialMediaSection } from "./SocialMediaSection";
 import { CaseManagement, type CaseManagementData } from "./CaseManagement";
 import { ChatBotSection, type ChatBotData } from "./ChatBotSection";
+import { TryOnSection } from "./TryOnSection";
 import { useGetSettings, useUpdateSettings } from "../hooks";
 import { isSettingFlagEnabled } from "@/src/stores/settings-store";
 import { toast } from "sonner";
@@ -94,6 +95,11 @@ const settingsItems = [
   {
     id: "chat-bot",
     title: "المساعد الذكي",
+    isCompleted: true,
+  },
+  {
+    id: "virtual-try-on",
+    title: "إعداد نظام التلبيس",
     isCompleted: true,
   },
 ];
@@ -332,8 +338,8 @@ export function ClientSettingsPage() {
         is_app_needs_update: formData.caseManagement.isAppNeedsUpdate,
         is_chat_bot_allowed: formData.chatBot.isChatBotAllowed,
       });
-    } catch (error) {
-
+    } catch {
+      // The API interceptor displays the save error.
     }
   };
 
@@ -433,6 +439,9 @@ export function ClientSettingsPage() {
                     data={formData.chatBot}
                     onChange={handleChatBotChange}
                   />
+                )}
+                {item.id === "virtual-try-on" && (
+                  <TryOnSection />
                 )}
               </AccordionContent>
             </AccordionItem>

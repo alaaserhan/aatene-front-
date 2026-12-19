@@ -53,22 +53,25 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    google: "q3lMlApZpe4wsRHYWI9_OMwQ2R2aZQOJ3ZNYIIcG8f8",
+  },
 };
 
 const pingAr = localFont({
   src: [
     {
-      path: "./fonts/PingAR+LT-Regular.otf",
+      path: "./fonts/pingar-lt-regular.otf",
       weight: "400",
       style: "normal",
     },
     {
-      path: "./fonts/PingAR+LT-Medium.otf",
+      path: "./fonts/pingar-lt-medium.otf",
       weight: "500",
       style: "normal",
     },
     {
-      path: "./fonts/PingAR+LT-Bold.otf",
+      path: "./fonts/pingar-lt-bold.otf",
       weight: "700",
       style: "normal",
     },
@@ -77,9 +80,9 @@ const pingAr = localFont({
   display: "swap",
   fallback: ["Tahoma", "Arial", "sans-serif"],
   /**
-   * preload: true يُحقن <link rel="preload"> لكل وزن؛ كروم يُحذّر إن لم يُستخدم كل ملف
-   * في الرسم خلال ثوانٍ بعد load (مثلاً صفحة دردشة تعتمد غالباً على Regular أولاً).
-   * false يزيل التحذير؛ الخطوط ما زالت تُجلب عبر @font-face عند الحاجة (مع display: swap).
+   * preload: true injects <link rel="preload"> for every weight; Chrome warns if a file
+   * isn't painted within seconds of load (e.g. a chat page using mostly Regular at first).
+   * false removes the warning while fonts still load via @font-face on demand (with display: swap).
    */
   preload: false,
   adjustFontFallback: "Arial",
@@ -109,6 +112,19 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://connect.facebook.net" />
       </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
+        <Script
+          id="gtm-external"
+          strategy="afterInteractive"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-MMFGHD7W"
+        />
+        <Script id="gtm-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
+
         <Suspense fallback={null}>
           <MetaPixel />
           <GoogleAnalytics />

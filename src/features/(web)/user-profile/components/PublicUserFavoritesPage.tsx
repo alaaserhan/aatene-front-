@@ -333,6 +333,7 @@ export default function PublicUserFavoritesPage() {
                                                         <ProductCard
                                                             key={p.id}
                                                             id={p.id}
+                                                            isTryOnAvailable={p.is_try_on_available}
                                                             name={p.name}
                                                             slug={p.slug}
                                                             cover={p.cover || "/placeholder.png"}
@@ -404,6 +405,7 @@ export default function PublicUserFavoritesPage() {
                                                     <ProductCard
                                                         key={p.id}
                                                         id={p.id}
+                                                        isTryOnAvailable={p.is_try_on_available}
                                                         name={p.name}
                                                         slug={p.slug}
                                                         cover={p.cover || "/placeholder.png"}

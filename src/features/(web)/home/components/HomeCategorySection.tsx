@@ -55,6 +55,7 @@ export default function HomeCategorySection({ category }: HomeCategorySectionPro
                                 variant="c2"
                                 className="h-full w-full"
                                 id={product.id}
+                                isTryOnAvailable={product.is_try_on_available}
                                 name={product.name}
                                 slug={product.slug}
                                 cover={product.cover || "/placeholder.png"}

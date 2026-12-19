@@ -5,6 +5,8 @@ import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { ChevronLeft, Menu, X, Search } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { useTryOnInfo } from "@/src/features/(web)/virtual-try-on/hooks";
+import { TryOnIcon } from "@/src/features/(web)/virtual-try-on/components/TryOnIcon";
 import { usePathname } from "next/navigation";
 import { SearchBar } from "./SearchBar";
 import UserMenu from "./UserMenu";
@@ -60,6 +62,9 @@ export default function MobileNav() {
   const { data: statsData } = useMyNotificationStats(!!user);
   const unreadCount = statsData?.unseen || 0;
   const compareCount = useCompareCount(isLoggedIn);
+  // On phones the try-on room sits in the menu with favourites, not in the header.
+  const { data: tryOnInfo } = useTryOnInfo();
+  const tryOnHref = `/${lang}/virtual-try-on`;
   const { settings } = useSettingsStore();
   const mobileLogoUrl = settings?.logo_url
     ? upgradeHttpToHttps(fixMediaUrl(settings.logo_url))
@@ -97,8 +102,9 @@ export default function MobileNav() {
 
         <Link href={`/${lang}`} className="flex min-w-0 max-w-[45%] shrink-0 justify-center overflow-hidden">
           {showRemoteMobileLogo && mobileLogoUrl ? (
-            <img
+            <Image
               src={mobileLogoUrl}
+              unoptimized
               className="mx-auto h-8 max-h-8 max-w-full object-contain"
               alt={settings?.name || "logo"}
               width={150}
@@ -107,12 +113,11 @@ export default function MobileNav() {
               onError={() => setFailedMobileLogoUrl(mobileLogoUrl)}
             />
           ) : (
-            <img src="/black.svg" className="mx-auto h-8 max-w-full object-contain" alt="logo" width={120} height={32} style={{ width: "auto", height: "2rem" }} />
+            <Image src="/black.svg" className="mx-auto h-8 max-w-full object-contain" alt="logo" width={120} height={32} style={{ width: "auto", height: "2rem" }} />
           )}
         </Link>
 
         <div className="flex shrink-0 items-center gap-0.5">
-
           <button
             className="p-2 hover:bg-gray-100 rounded-md cursor-pointer text-c2-primary"
             onClick={toggleMobileSearch}
@@ -198,6 +203,25 @@ export default function MobileNav() {
                           <ChevronLeft size={16} className="text-gray-2" />
                         </div>
                       </Link>
+
+                      {tryOnInfo?.is_active && (
+                        <Link
+                          href={tryOnHref}
+                          className={navLinkClass(isActive(tryOnHref))}
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className={`relative ${navIconClass(isActive(tryOnHref))}`}>
+                              <TryOnIcon name="nav" className="size-6" />
+                              <NavIconBadge count={tryOnInfo.list_count} tone="alert" />
+                            </div>
+                            <span className="font-medium">غرفة التجربة</span>
+                          </div>
+                          <div className={navChevronClass(isActive(tryOnHref))}>
+                            <ChevronLeft size={16} className="text-gray-2" />
+                          </div>
+                        </Link>
+                      )}
 
                       <Link
                         href={`/${lang}/compare`}

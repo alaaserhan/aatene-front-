@@ -33,6 +33,8 @@ import type { ChatTarget } from "@/src/lib/chat-links";
 import { getAttributePlaceholder } from "@/src/lib/attribute-placeholder";
 import { isPhoneHidden, maskPhone } from "@/src/lib/phone";
 import { StorePhoneDialog } from "@/src/features/(web)/stores/components/StorePhoneDialog";
+import { TryOnProductEntry } from "@/src/features/(web)/virtual-try-on/components/TryOnProductEntry";
+import { getPickedVariationImage } from "@/src/features/(web)/virtual-try-on/image-options";
 
 const PLACEHOLDER_SRC = "/images/placeholders/product-placeholder.svg";
 
@@ -83,6 +85,10 @@ export default function ProductHero({
       });
     });
   }, [product.variations, selectedVariations, attributes]);
+
+  // The color picked here is the one tried on; the main image needs no override.
+  const pickedImage = getPickedVariationImage(product.variations, selectedVariations);
+  const pickedTryOnImage = pickedImage && pickedImage !== product.cover && !isVideoFile(pickedImage) ? pickedImage : null;
 
   const allMedia = useMemo<MediaItem[]>(() => {
     const items: MediaItem[] = [];
@@ -159,6 +165,7 @@ export default function ProductHero({
       />
 
       <div className="flex flex-col lg:flex-row gap-8">
+        <div className="relative min-w-0 lg:w-[55%] lg:self-start lg:sticky lg:top-24">
         <MediaGallery
           items={allMedia}
           title={product.name}
@@ -166,8 +173,9 @@ export default function ProductHero({
           onSelect={setSelectedIndex}
           onOpen={() => setIsPreviewOpen(true)}
           fallbackSrc={PLACEHOLDER_SRC}
-          className="lg:w-[55%] lg:self-start lg:sticky lg:top-24"
+          mediaOverlay={<TryOnProductEntry productId={product.id} productName={product.name} available={product.is_try_on_available} preferredImage={pickedTryOnImage} className="absolute right-4 top-4" />}
         />
+        </div>
 
         {/* Details — min-w-0 so the bundle card's slider can shrink here. */}
         <div className="flex-1 min-w-0">

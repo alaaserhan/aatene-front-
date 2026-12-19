@@ -661,6 +661,7 @@ function ProductsSection({
                                                     <ProductCard
                                                         key={String(product.id)}
                                                         id={Number(product.id)}
+                                                        isTryOnAvailable={Boolean(product.is_try_on_available)}
                                                         name={String(product.name ?? "")}
                                                         slug={product.slug != null ? String(product.slug) : undefined}
                                                         cover={String(product.cover || "/placeholder.png")}
@@ -719,6 +720,7 @@ function ProductsSection({
                                                 <ProductCard
                                                     key={String(product.id)}
                                                     id={Number(product.id)}
+                                                    isTryOnAvailable={Boolean(product.is_try_on_available)}
                                                     name={String(product.name ?? "")}
                                                     slug={product.slug != null ? String(product.slug) : undefined}
                                                     cover={String(product.cover || "/placeholder.png")}

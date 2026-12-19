@@ -65,6 +65,7 @@ function ResultCard({ type, item }: { type: SearchType; item: SearchItem }) {
                 <ProductCard
                     variant="c2"
                     id={product.id}
+                    isTryOnAvailable={product.is_try_on_available}
                     name={product.name}
                     slug={product.slug}
                     cover={product.cover}

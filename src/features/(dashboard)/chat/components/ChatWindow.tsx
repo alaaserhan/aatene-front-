@@ -30,6 +30,8 @@ import { MediaViewer } from "@/src/components/ui/MediaViewer";
 import { ConversationInfoPanel } from "./ConversationInfoPanel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/src/components/ui/avatar";
 import { CHAT_BUNDLE_PARAM } from "@/src/lib/chat-links";
+import { stripHtmlTags } from "@/src/lib/sanitize";
+import { TryOnMedia } from "@/src/features/(web)/virtual-try-on/components/TryOnMedia";
 import { ChatBundleOffer } from "./ChatBundleOffer";
 import { ParticipantAvatar } from "./ParticipantAvatar";
 
@@ -494,8 +496,8 @@ export function ChatWindow({ conversation, onClose, onOpenConversation, context 
                         return (
                             <div className="px-4 py-3 bg-white border-b border-gray-100 shadow-sm">
                                 <div className="flex gap-4 items-center">
-                                    <img
-                                        src={linkedService.image_url}
+                                    <Image width={56} height={56} unoptimized
+                                        src={linkedService.image_url || "/placeholder.png"}
                                         alt={linkedService.title}
                                         className="w-14 h-14 rounded-xl object-cover shrink-0 shadow-sm border border-gray-100"
                                         onError={(e) => { e.currentTarget.src = "/placeholder.png"; }}
@@ -521,7 +523,7 @@ export function ChatWindow({ conversation, onClose, onOpenConversation, context 
                          * The offer shows to both sides whenever the product has
                          * one — the merchant never gets the `bundle` param. It
                          * only opens the offer expanded for the customer who
-                         * pressed "اطلب الآن" on it.
+                         * used its order button.
                          */
                         const openedFromBundle =
                             searchParams.get(CHAT_BUNDLE_PARAM) === String(linkedProduct.id);
@@ -530,18 +532,15 @@ export function ChatWindow({ conversation, onClose, onOpenConversation, context 
                             <>
                             <div className="px-4 py-3 bg-white border-b border-gray-100 shadow-sm">
                                 <div className="flex gap-4 items-center">
-                                    <img
-                                        src={linkedProduct.cover}
-                                        alt={linkedProduct.name}
-                                        className="w-14 h-14 rounded-xl object-cover shrink-0 shadow-sm border border-gray-100"
-                                        onError={(e) => { e.currentTarget.src = "/placeholder.png"; }}
-                                    />
+                                    <div className="relative size-14 rounded-xl border border-c2-neutral-150 shadow-sm shrink-0 overflow-hidden">
+                                        <TryOnMedia src={linkedProduct.cover} alt={linkedProduct.name} sizes="56px" />
+                                    </div>
                                     <div className="min-w-0 flex-1 flex items-center justify-between gap-3">
                                         <div className="flex flex-col gap-1 min-w-0">
                                             <Link href={`/products/${linkedProduct.slug || linkedProduct.id}`}>
                                                 <p className="text-[15px] font-medium truncate  hover:underline transition-colors cursor-pointer">{linkedProduct.name}</p>
                                             </Link>
-                                            <p className="text-xs text-gray-2 truncate sm:w-full md:max-w-4/5">{linkedProduct.description}</p>
+                                            <p className="text-xs text-gray-2 truncate sm:w-full md:max-w-4/5">{stripHtmlTags(linkedProduct.description)}</p>
                                         </div>
                                         <div className="bg-blue-4 flex h-7 items-center justify-center px-3 rounded-full shrink-0">
                                             <ChatHeaderPriceBadge price={linkedProduct.price} />
@@ -709,8 +708,8 @@ export function ChatWindow({ conversation, onClose, onOpenConversation, context 
 
                                                 {msg.service && (
                                                     <div className="flex gap-2 mt-2 bg-white rounded-lg border border-gray-100 p-2">
-                                                        <img
-                                                            src={msg.service.image_url}
+                                                        <Image width={64} height={64} unoptimized
+                                                            src={msg.service.image_url || "/placeholder.png"}
                                                             alt={msg.service.title}
                                                             className="w-16 h-16 rounded-lg object-cover shrink-0"
                                                             onError={(e) => { e.currentTarget.src = "/placeholder.png"; }}
@@ -727,17 +726,14 @@ export function ChatWindow({ conversation, onClose, onOpenConversation, context 
 
                                                 {msg.product && (
                                                     <div className="flex gap-2 mt-2 bg-white rounded-lg border border-gray-100 p-2">
-                                                        <img
-                                                            src={msg.product.cover}
-                                                            alt={msg.product.name}
-                                                            className="w-16 h-16 rounded-lg object-cover shrink-0"
-                                                            onError={(e) => { e.currentTarget.src = "/placeholder.png"; }}
-                                                        />
+                                                        <div className="relative size-16 rounded-lg shrink-0 overflow-hidden">
+                                                            <TryOnMedia src={msg.product.cover} alt={msg.product.name} sizes="64px" />
+                                                        </div>
                                                         <div className="min-w-0 flex-1">
                                                             <Link href={`/products/${msg.product.slug || msg.product.id}`}>
                                                                 <p className="text-xs font-medium truncate  hover:underline transition-colors cursor-pointer">{msg.product.name}</p>
                                                             </Link>
-                                                            <p className="text-[10px] text-gray-400 truncate">{msg.product.description}</p>
+                                                            <p className="text-[10px] text-gray-400 truncate">{stripHtmlTags(msg.product.description)}</p>
                                                             <ChatMessagePriceLine price={msg.product.price} />
                                                             <div className="flex items-center gap-0.5 mt-1">
                                                                 {[...Array(5)].map((_, i) => (
@@ -801,7 +797,7 @@ export function ChatWindow({ conversation, onClose, onOpenConversation, context 
                             <div className="px-4 py-2 border-t border-gray-100 bg-gray-50 flex gap-2 overflow-x-auto">
                                 {selectedFiles.map((file, i) => (
                                     <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200 shrink-0">
-                                        <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
+                                        <Image width={64} height={64} unoptimized src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
                                         <button
                                             onClick={() => setSelectedFiles(prev => prev.filter((_, idx) => idx !== i))}
                                             className="absolute p-0.5 top-0 right-0 bg-red-600 cursor-pointer text-white w-4 h-4 rounded-bl-md text-xs flex items-center justify-center"

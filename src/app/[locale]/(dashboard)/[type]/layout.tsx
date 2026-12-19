@@ -36,7 +36,8 @@ export default async function DashboardLayout({
   return <>
     <DashboardNavbar navPrefix="/admin" />
     <StoreGuard>
-      <div className="mx-auto w-full max-w-350 px-3 sm:px-4">
+      {/* A page marks its root with data-full-bleed to use the whole window width. */}
+      <div className="mx-auto w-full max-w-350 px-3 sm:px-4 has-data-full-bleed:max-w-none has-data-full-bleed:px-0">
         {children}
       </div>
     </StoreGuard>
