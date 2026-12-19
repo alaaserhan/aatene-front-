@@ -6,8 +6,8 @@ import { LogOut, User, Store, Crown, Shield, ChevronLeft, ChevronDown, Settings,
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import Cookies from "js-cookie";
 import { useLanguage } from "@/src/hooks/use-language";
+import { useMyStoreHref } from "@/src/hooks/use-my-store-href";
 import { useLogout } from "@/src/auth";
 import { loginUrl } from "@/src/auth/links";
 
@@ -32,7 +32,7 @@ const UserMenu = ({ isMobile = false, onClose }: UserMenuProps) => {
       active ? "bg-primary/10 text-primary" : "bg-gray-100"
     }`;
 
-  const storeId = typeof window !== "undefined" ? Cookies.get("current_store_id") : undefined;
+  const myStoreHref = useMyStoreHref();
 
   const handleLinkClick = () => {
     setIsOpen(false);
@@ -217,9 +217,9 @@ const UserMenu = ({ isMobile = false, onClose }: UserMenuProps) => {
             </Link>
           )}
 
-          {user.user_type === "merchant" && storeId && (
+          {myStoreHref && (
             <Link
-              href={`/${lang}/admin/stores/${storeId}`}
+              href={myStoreHref}
               className="flex items-center justify-between w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-all duration-200 group border border-gray-200"
               onClick={handleLinkClick}
             >
@@ -378,9 +378,9 @@ const UserMenu = ({ isMobile = false, onClose }: UserMenuProps) => {
               </Link>
             )}
 
-            {user.user_type === "merchant" && storeId && (
+            {myStoreHref && (
               <Link
-                href={`/${lang}/admin/stores/${storeId}`}
+                href={myStoreHref}
                 className="flex items-center gap-3 w-full py-2 px-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors group"
                 onClick={handleLinkClick}
               >
