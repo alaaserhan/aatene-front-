@@ -15,8 +15,9 @@ export function isCoinsEnabled(): boolean {
 }
 
 /**
- * Temporarily hides the merchant dashboard coins balance in the navbar and
- * overview card while nothing in the merchant dashboard requires payment.
+ * Temporarily hides merchant dashboard coins entry points (navbar balance,
+ * overview card, and user-menu links) while nothing in the merchant dashboard
+ * requires payment.
  */
 export function isMerchantCoinsWidgetsEnabled(): boolean {
     return false;
