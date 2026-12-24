@@ -36,11 +36,13 @@ export function TryOnCoinsBar({ info, onRecharge }: TryOnCoinsBarProps) {
     </div>
   );
 
+  const dailyTotal = !info.paid_coins_left && dailyCoins > 0 && info.coins_balance <= dailyCoins ? dailyCoins : null;
+
   return (
     <div className="flex items-center gap-3 rounded-xl border border-c2-navy-700/20 bg-c2-blue-100 px-4 py-3.5" role="status">
       <TryOnIcon name="info" />
       <p className="min-w-0 flex-1 text-base font-medium text-c2-navy-700">
-        {free ? "التجربة مجانية حاليًا" : <>متبقي <bdi className="font-digits">{info.coins_balance}</bdi> رصيد{!info.paid_coins_left && " اليوم"}</>}
+        {free ? "التجربة مجانية حاليًا" : <>متبقي <bdi className="font-digits">{info.coins_balance}</bdi>{dailyTotal !== null && <> من <bdi className="font-digits">{dailyTotal}</bdi></>} رصيد{!info.paid_coins_left && " اليوم"}</>}
       </p>
     </div>
   );
