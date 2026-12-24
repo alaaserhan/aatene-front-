@@ -18,7 +18,6 @@ export function MerchantProfileViews() {
             { name: "اليوم", value: data?.current_day_views || 0 },
         ];
 
-    // تنسيق الأرقام الكبيرة
     const formatNumber = (num: number) => {
         if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
         if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
@@ -27,14 +26,14 @@ export function MerchantProfileViews() {
 
     if (isLoading) {
         return (
-            <div className="bg-white rounded-lg p-6 h-[320px] flex items-center justify-center">
+            <div className="bg-white rounded-lg p-6 flex-1 min-h-[320px] flex items-center justify-center">
                 <Loader2 className="w-8 h-8 animate-spin text-[#3A5779]" />
             </div>
         );
     }
 
     return (
-        <div className="bg-white rounded-lg p-4 sm:p-6 min-h-[320px] flex flex-col">
+        <div className="bg-white rounded-lg p-4 sm:p-6 flex-1 min-h-[320px] flex flex-col">
 
             {/* 1. Header: Title & Total Count */}
             <div className="flex flex-col mb-6">

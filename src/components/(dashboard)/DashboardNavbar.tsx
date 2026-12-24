@@ -63,7 +63,7 @@ import useFCMToken from "@/src/hooks/use-fcm-token";
 import { useSettingsStore } from "@/src/stores/settings-store";
 import { isSegmentAllowedForRole, isSegmentAllowedForAdmin, MerchantRole } from "@/src/config/role-permissions";
 import { useGetStoreBalance } from "@/src/features/(dashboard)/coins/hooks";
-import { isCoinsEnabled } from "@/src/config/features";
+import { isCoinsEnabled, isMerchantCoinsWidgetsEnabled } from "@/src/config/features";
 import { useTotalUnreadCount } from "@/src/features/(dashboard)/chat/hooks";
 import { Badge } from "@/src/components/ui/badge";
 import { NavIconButton } from "../(web)/NavIconButton";
@@ -432,7 +432,7 @@ export function DashboardNavbar({ navPrefix }: DashboardNavbarProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            {isCoinsEnabled() && isMerchant && activeStoreId && <MerchantNavbarPoints storeId={activeStoreId} />}
+            {isCoinsEnabled() && isMerchantCoinsWidgetsEnabled() && isMerchant && activeStoreId && <MerchantNavbarPoints storeId={activeStoreId} />}
 
             {/* <Button
               variant="ghost"

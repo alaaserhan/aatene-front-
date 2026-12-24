@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { useAuthStore } from "@/src/stores/auth-store";
+import { isMerchantCoinsWidgetsEnabled } from "@/src/config/features";
 import { MerchantPointsCard } from "./MerchantPointsCard";
 import { MerchantContentAnalytics } from "./MerchantContentAnalytics";
 import { MerchantProfileViews } from "./MerchantProfileViews";
@@ -44,7 +45,7 @@ export default function MerchantAnalyticsPage() {
                     {/* Column 2 (Left in RTL): Stacked Column (Points + Profile Views) */}
                     <div className="col-span-12 lg:col-span-4 order-2 flex flex-col gap-4">
                         {/* Part 1: Points */}
-                        <MerchantPointsCard />
+                        {isMerchantCoinsWidgetsEnabled() && <MerchantPointsCard />}
                         
                         {/* Part 2: Profile Views */}
                         <MerchantProfileViews />
